@@ -2,26 +2,38 @@ from typing import List
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
-from sqlalchemy.orm import selectinload
+from sqlalchemy.orm import selectinload, joinedload
+from sqlalchemy import delete
 
-from app.api.deps import get_db
+from app.api.deps import get_db 
 from app.models.hero import HeroSlide, HeroSlideBook
 from app.models.book import Book
-from app.schemas.hero import HeroSlideCreate, HeroSlideResponse
+from app.schemas.hero import HeroSlideCreate, HeroSlideUpdate, HeroSlideResponse
 
 router = APIRouter()
 
 
 @router.get("/", response_model=List[HeroSlideResponse])
 async def get_public_slides(db: AsyncSession = Depends(get_db)):
-    result = await db.execute(
-        select(HeroSlide)
-        .options(
-            selectinload(HeroSlide.books).selectinload(HeroSlideBook.book)
+    try:
+        stmt = (
+            select(HeroSlide)
+            .options(
+                selectinload(HeroSlide.books).joinedload(HeroSlideBook.book)
+            )
+            .order_by(HeroSlide.order_index.asc())
         )
-        .order_by(HeroSlide.order_index.asc())
-    )
-    return result.scalars().all()
+        
+        result = await db.execute(stmt)
+        slides = result.scalars().unique().all()
+        return slides
+        
+    except Exception as e:
+        print(f"Error fetching hero slides: {e}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=str(e)
+        )
 
 
 @router.post("/", response_model=HeroSlideResponse, status_code=status.HTTP_201_CREATED)
@@ -47,24 +59,89 @@ async def create_slide(slide_data: HeroSlideCreate, db: AsyncSession = Depends(g
     await db.commit()
     await db.refresh(new_slide)
 
-    for idx, b_id in enumerate(slide_data.book_ids[:3], start=1):
-        slide_book = HeroSlideBook(
-            slide_id=new_slide.id,
-            book_id=b_id,
-            position=idx
-        )
-        db.add(slide_book)
+    if slide_data.book_ids:
+        for idx, b_id in enumerate(slide_data.book_ids[:3], start=1):
+            slide_book = HeroSlideBook(
+                slide_id=new_slide.id,
+                book_id=b_id,
+                position=idx
+            )
+            db.add(slide_book)
 
-    await db.commit()
+        await db.commit()
 
+    # Загружаем слайд со всеми связанными книгами перед возвратом
     result = await db.execute(
         select(HeroSlide)
         .options(
-            selectinload(HeroSlide.books).selectinload(HeroSlideBook.book)
+            selectinload(HeroSlide.books).joinedload(HeroSlideBook.book)
         )
         .filter(HeroSlide.id == new_slide.id)
     )
-    return result.scalars().first()
+    return result.scalars().unique().first()
+
+
+@router.put("/{slide_id}", response_model=HeroSlideResponse)
+async def update_slide(
+    slide_id: int, 
+    slide_data: HeroSlideUpdate, 
+    db: AsyncSession = Depends(get_db)
+):
+    stmt = (
+        select(HeroSlide)
+        .options(
+            selectinload(HeroSlide.books).joinedload(HeroSlideBook.book)
+        )
+        .filter(HeroSlide.id == slide_id)
+    )
+    result = await db.execute(stmt)
+    slide = result.scalars().unique().first()
+
+    if not slide:
+        raise HTTPException(status_code=404, detail="Слайд топилмади")
+
+    # Обновляем базовые текстовые и числовые поля
+    update_data = slide_data.model_dump(exclude_unset=True)
+    book_ids = update_data.pop("book_ids", None)
+
+    for field, value in update_data.items():
+        setattr(slide, field, value)
+
+    # Если переданы прикрепленные книги, полностью обновляем привязку
+    if book_ids is not None:
+        if book_ids:
+            books_db = await db.execute(select(Book).filter(Book.id.in_(book_ids)))
+            existing_books = books_db.scalars().all()
+            if len(existing_books) != len(set(book_ids)):
+                raise HTTPException(
+                    status_code=404, 
+                    detail="Юборилган book_ids орасида базада топилмаган китоблар бор"
+                )
+
+        # Удаляем старые связи для этого слайда
+        await db.execute(delete(HeroSlideBook).where(HeroSlideBook.slide_id == slide_id))
+
+        # Создаем новые связи
+        if book_ids:
+            for idx, b_id in enumerate(book_ids[:3], start=1):
+                slide_book = HeroSlideBook(
+                    slide_id=slide.id,
+                    book_id=b_id,
+                    position=idx
+                )
+                db.add(slide_book)
+
+    await db.commit()
+
+    # Загружаем и возвращаем обновлённый слайд со всеми подгруженными объектами книг
+    updated_result = await db.execute(
+        select(HeroSlide)
+        .options(
+            selectinload(HeroSlide.books).joinedload(HeroSlideBook.book)
+        )
+        .filter(HeroSlide.id == slide_id)
+    )
+    return updated_result.scalars().unique().first()
 
 
 @router.delete("/{slide_id}", status_code=status.HTTP_200_OK)

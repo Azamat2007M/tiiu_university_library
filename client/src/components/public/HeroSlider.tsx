@@ -4,11 +4,29 @@ import { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { useLanguage } from '@/context/LanguageContext';
 
-interface Book {
+interface LocalizedString {
+  uz?: string;
+  ru?: string;
+  en?: string;
+}
+
+interface NestedBookData {
   id: number;
-  title?: string;
-  author?: string;
-  cover_image_url?: string;
+  title?: LocalizedString | string;
+  author?: LocalizedString | string;
+  cover_url?: string | null;
+  cover_image_url?: string | null;
+}
+
+interface SlideBookItem {
+  id: number;
+  slide_id?: number;
+  book_id?: number;
+  position?: number;
+  book?: NestedBookData;
+  cover_url?: string | null;
+  cover_image_url?: string | null;
+  title?: LocalizedString | string;
 }
 
 interface HeroSlide {
@@ -24,7 +42,7 @@ interface HeroSlide {
   description_ru?: string;
   description_en?: string;
   bg_image_url?: string;
-  books?: Book[];
+  books?: SlideBookItem[];
 }
 
 export default function HeroSlider() {
@@ -40,38 +58,25 @@ export default function HeroSlider() {
     async function loadSlides() {
       try {
         const res = await fetch('http://localhost:8000/api/v1/hero-slides/');
-        if (!res.ok) throw new Error('Failed to load slides');
-        const data: HeroSlide[] = await res.json();
-
+        if (!res.ok) {
+          setSlides([]);
+          return;
+        }
+        const data = await res.json();
         if (!isMounted) return;
 
         const validSlides = Array.isArray(data) ? data : [];
         setSlides(validSlides);
-
-        validSlides.forEach((slide) => {
-          if (slide?.bg_image_url) {
-            const bgImg = new Image();
-            bgImg.src = slide.bg_image_url;
-          }
-          slide?.books?.forEach((b) => {
-            if (b?.cover_image_url) {
-              const coverImg = new Image();
-              coverImg.src = b.cover_image_url;
-            }
-          });
-        });
       } catch (err) {
         console.error('Error fetching hero slides:', err);
+        setSlides([]);
       } finally {
         if (isMounted) setLoading(false);
       }
     }
 
     loadSlides();
-
-    return () => {
-      isMounted = false;
-    };
+    return () => { isMounted = false; };
   }, []);
 
   const nextSlide = useCallback(() => {
@@ -128,16 +133,34 @@ export default function HeroSlider() {
   if (!slides || slides.length === 0) return null;
 
   const currentSlide = slides[currentIndex] || slides[0];
-  const books = currentSlide?.books || [];
-  const book1 = books[0];
-  const book2 = books[1];
-  const book3 = books[2];
+  const slideItems = (currentSlide?.books || []).slice(0, 3);
 
   const getField = (field: 'badge' | 'title' | 'description') => {
     if (!currentSlide) return '';
     const key = `${field}_${lang}` as keyof HeroSlide;
     const fallbackKey = `${field}_ru` as keyof HeroSlide;
     return (currentSlide[key] as string) || (currentSlide[fallbackKey] as string) || '';
+  };
+
+  const getBookCover = (item: SlideBookItem) => {
+    return (
+      item?.book?.cover_url ||
+      item?.book?.cover_image_url ||
+      item?.cover_url ||
+      item?.cover_image_url ||
+      ''
+    );
+  };
+
+  const getBookTitle = (item: SlideBookItem) => {
+    const rawTitle = item?.book?.title || item?.title;
+    if (!rawTitle) return 'Book cover';
+    if (typeof rawTitle === 'string') return rawTitle;
+    return rawTitle[lang as keyof LocalizedString] || rawTitle.ru || 'Book cover';
+  };
+
+  const getBookId = (item: SlideBookItem) => {
+    return item?.book?.id || item?.book_id || item?.id;
   };
 
   const badgeText = getField('badge');
@@ -158,8 +181,77 @@ export default function HeroSlider() {
           />
         )}
         <div className="absolute inset-0 bg-gradient-to-r from-slate-950/95 via-slate-950/85 to-slate-950/50 backdrop-blur-[2px]" />
-        <div className="relative z-10 w-full grid grid-cols-1 lg:grid-cols-12 gap-8 p-6 sm:p-10 lg:p-14 items-center">
-          <div className="lg:col-span-7 space-y-4 sm:space-y-6 text-white text-center lg:text-left">
+
+        {/* Используем grid с изменением порядка элементов: на мобильных книги сверху (col-start-1), текст снизу (col-start-2), на lg экранах классический порядок через order */}
+        <div className="relative z-10 w-full grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 p-6 sm:p-10 lg:p-14 items-center">
+          
+          {/* Блок книг: на мобильных сверху (order-1), на больших экранах справа (lg:order-2 lg:col-span-5) */}
+          {slideItems.length > 0 && (
+            <div className="order-1 lg:order-2 lg:col-span-5 flex justify-center items-center h-[220px] sm:h-[260px] lg:h-[340px] relative">
+              <div className="relative w-full max-w-[280px] sm:max-w-[340px] lg:max-w-[380px] h-full flex items-end justify-center pb-2 sm:pb-4">
+                
+                {/* Левая книга */}
+                {slideItems[0] && getBookCover(slideItems[0]) && (
+                  <Link
+                    href={`/catalog/${getBookId(slideItems[0])}`}
+                    className="absolute bottom-2 sm:bottom-4 left-10 sm:left-6 w-24 sm:w-32 lg:w-40 aspect-[3/4] rounded-xl sm:rounded-2xl overflow-hidden shadow-2xl border border-white/20 transition-all duration-500 transform -rotate-12 origin-bottom-left hover:rotate-0 hover:scale-105 hover:z-30 block"
+                  >
+                    <img
+                      src={getBookCover(slideItems[0])}
+                      alt={getBookTitle(slideItems[0])}
+                      className="w-full h-full object-cover"
+                    />
+                  </Link>
+                )}
+
+                {/* Правая книга (если есть 3 книги) */}
+                {slideItems[2] && getBookCover(slideItems[2]) && (
+                  <Link
+                    href={`/catalog/${getBookId(slideItems[2])}`}
+                    className="absolute bottom-2 sm:bottom-4 right-10 sm:right-6 w-24 sm:w-32 lg:w-40 aspect-[3/4] rounded-xl sm:rounded-2xl overflow-hidden shadow-2xl border border-white/20 transition-all duration-500 transform rotate-12 origin-bottom-right hover:rotate-0 hover:scale-105 hover:z-30 block"
+                  >
+                    <img
+                      src={getBookCover(slideItems[2])}
+                      alt={getBookTitle(slideItems[2])}
+                      className="w-full h-full object-cover"
+                    />
+                  </Link>
+                )}
+
+                {/* Центральная книга */}
+                {slideItems[1] && getBookCover(slideItems[1]) && (
+                  <Link
+                    href={`/catalog/${getBookId(slideItems[1])}`}
+                    className="z-20 relative bottom-1 sm:bottom-2 w-28 sm:w-36 lg:w-44 aspect-[3/4] rounded-xl sm:rounded-2xl overflow-hidden shadow-[0_20px_50px_rgba(0,0,0,0.9)] border border-white/30 transition-all duration-500 hover:scale-105 block"
+                  >
+                    <img
+                      src={getBookCover(slideItems[1])}
+                      alt={getBookTitle(slideItems[1])}
+                      className="w-full h-full object-cover"
+                    />
+                  </Link>
+                )}
+
+                {/* Если в слайде ровно 1 книга */}
+                {slideItems.length === 1 && getBookCover(slideItems[0]) && (
+                  <Link
+                    href={`/catalog/${getBookId(slideItems[0])}`}
+                    className="z-20 relative bottom-1 sm:bottom-2 w-32 sm:w-40 lg:w-48 aspect-[3/4] rounded-xl sm:rounded-2xl overflow-hidden shadow-[0_20px_50px_rgba(0,0,0,0.9)] border border-white/30 transition-all duration-500 hover:scale-105 block"
+                  >
+                    <img
+                      src={getBookCover(slideItems[0])}
+                      alt={getBookTitle(slideItems[0])}
+                      className="w-full h-full object-cover"
+                    />
+                  </Link>
+                )}
+
+              </div>
+            </div>
+          )}
+
+          {/* Текстовый блок: на мобильных снизу (order-2), на больших экранах слева (lg:order-1 lg:col-span-7) */}
+          <div className="order-2 lg:order-1 lg:col-span-7 space-y-3 sm:space-y-6 text-white text-center lg:text-left">
             {badgeText && (
               <div className="inline-flex items-center px-3.5 py-1 sm:px-4 sm:py-1.5 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-xs font-semibold text-amber-200 tracking-wide">
                 {badgeText}
@@ -167,18 +259,18 @@ export default function HeroSlider() {
             )}
 
             {titleText && (
-              <h1 className="text-2xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight leading-snug sm:leading-tight text-white">
+              <h1 className="text-xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight leading-snug sm:leading-tight text-white">
                 {titleText}
               </h1>
             )}
 
             {descText && (
-              <p className="text-xs sm:text-base text-slate-300 leading-relaxed max-w-xl mx-auto lg:mx-0 font-normal line-clamp-3 sm:line-clamp-none">
+              <p className="text-xs sm:text-base text-slate-300 leading-relaxed max-w-xl mx-auto lg:mx-0 font-normal line-clamp-2 sm:line-clamp-none">
                 {descText}
               </p>
             )}
 
-            <div className="pt-2">
+            <div className="pt-2 pb-4">
               <Link
                 href={
                   currentSlide?.category_key
@@ -199,46 +291,9 @@ export default function HeroSlider() {
             </div>
           </div>
 
-          {books.length > 0 && (
-            <div className="lg:col-span-5 flex justify-center items-center h-[240px] sm:h-[300px] lg:h-[340px] relative">
-              <div className="relative w-full max-w-[280px] sm:max-w-[340px] lg:max-w-[380px] h-[220px] sm:h-[280px] lg:h-[300px] flex items-center justify-center">
-                
-                {book1?.cover_image_url && (
-                  <div className="absolute left-2 sm:left-0 w-28 sm:w-36 lg:w-40 aspect-[3/4] rounded-xl sm:rounded-2xl overflow-hidden shadow-2xl border border-white/20 transition-all duration-500 transform -rotate-12 translate-y-2 hover:rotate-0 hover:scale-105 hover:z-30">
-                    <img
-                      src={book1.cover_image_url}
-                      alt={book1.title || 'Book cover'}
-                      className="w-full h-full object-cover"
-                    />
-                  </div>
-                )}
-
-                {book3?.cover_image_url && (
-                  <div className="absolute right-2 sm:right-0 w-28 sm:w-36 lg:w-40 aspect-[3/4] rounded-xl sm:rounded-2xl overflow-hidden shadow-2xl border border-white/20 transition-all duration-500 transform rotate-12 translate-y-2 hover:rotate-0 hover:scale-105 hover:z-30">
-                    <img
-                      src={book3.cover_image_url}
-                      alt={book3.title || 'Book cover'}
-                      className="w-full h-full object-cover"
-                    />
-                  </div>
-                )}
-
-                {book2?.cover_image_url && (
-                  <div className="z-20 w-32 sm:w-40 lg:w-44 aspect-[3/4] rounded-xl sm:rounded-2xl overflow-hidden shadow-[0_20px_40px_-10px_rgba(0,0,0,0.8)] border border-white/30 transition-all duration-500 transform -translate-y-2 sm:-translate-y-4 hover:scale-105">
-                    <img
-                      src={book2.cover_image_url}
-                      alt={book2.title || 'Book cover'}
-                      className="w-full h-full object-cover"
-                    />
-                  </div>
-                )}
-
-              </div>
-            </div>
-          )}
-
         </div>
 
+        {/* Навигация */}
         {slides.length > 1 && (
           <>
             <button

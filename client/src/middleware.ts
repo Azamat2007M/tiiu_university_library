@@ -4,36 +4,41 @@ import type { NextRequest } from 'next/server';
 export function middleware(request: NextRequest) {
   const url = request.nextUrl;
   const hostname = request.headers.get('host') || '';
+
+  if (
+    url.pathname.startsWith('/_next') ||
+    url.pathname.startsWith('/api') ||
+    url.pathname.includes('.')
+  ) {
+    return NextResponse.next();
+  }
+
   const token = request.cookies.get('access_token')?.value;
-  const isAdminSubdomain = 
-    hostname.startsWith('admin.library.local') || 
-    hostname.startsWith('admin.library.uz');
+  const isSubdomainAdmin = hostname.startsWith('admin.');
+  const isPathAdmin = url.pathname.startsWith('/admin');
+  const isAdminContext = isSubdomainAdmin || isPathAdmin;
 
-  if (isAdminSubdomain) {
-    if (
-      url.pathname.startsWith('/_next') ||
-      url.pathname.startsWith('/api') ||
-      url.pathname.includes('.')
-    ) {
-      return NextResponse.next();
-    }
-
-    const isLoginPage = url.pathname === '/login' || url.pathname === '/admin/login';
+  if (isAdminContext) {
+    const isLoginPage =
+      url.pathname === '/login' ||
+      url.pathname === '/admin/login';
 
     if (!token && !isLoginPage) {
-      return NextResponse.redirect(new URL('/login', request.url));
+      const loginUrl = isSubdomainAdmin ? '/login' : '/admin/login';
+      return NextResponse.redirect(new URL(loginUrl, request.url));
     }
 
     if (token && isLoginPage) {
-      return NextResponse.redirect(new URL('/', request.url));
+      const homeUrl = isSubdomainAdmin ? '/' : '/admin';
+      return NextResponse.redirect(new URL(homeUrl, request.url));
     }
 
-    if (url.pathname.startsWith('/admin') || url.pathname.startsWith('/login')) {
-      return NextResponse.next();
+    if (isSubdomainAdmin) {
+      if (!url.pathname.startsWith('/admin')) {
+        url.pathname = `/admin${url.pathname}`;
+        return NextResponse.rewrite(url);
+      }
     }
-
-    url.pathname = `/admin${url.pathname}`;
-    return NextResponse.rewrite(url);
   }
 
   return NextResponse.next();

@@ -5,16 +5,16 @@
   --foreground: #0f172a;
   --bg-nav: #FFF3E0;
   --bg-footer: #FFF3E0;
+
+  --color-light-bisque: #fffaf2;
   --color-bisque: #FFF3E0;
+  --color-dark: #0f172b;
+  
+
   --color-bisque-hover: #FFE8D6;
   --color-selection: #FFE8D6;
-
+  
   --badge-bisque: #FFF3E0;
-  --badge-bisque-text: #9A3412;
-
-  --badge-lemon: #F4F8D3;
-  --badge-lemon-text: #535200;
-
 }
 
 @theme inline {

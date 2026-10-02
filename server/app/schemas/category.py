@@ -1,5 +1,5 @@
 from pydantic import BaseModel, Field
-from typing import Dict
+from typing import Dict, Optional
 
 class CategoryBase(BaseModel):
     slug: str = Field(..., example="programming")
@@ -16,6 +16,10 @@ class CategoryBase(BaseModel):
 
 class CategoryCreate(CategoryBase):
     pass
+
+class CategoryUpdate(BaseModel):
+    slug: Optional[str] = Field(None, max_length=100)
+    name: Optional[Dict[str, str]] = None
 
 class CategoryResponse(CategoryBase):
     id: int

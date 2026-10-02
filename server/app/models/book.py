@@ -12,9 +12,11 @@ class Book(Base):
     title: Mapped[Dict[str, str]] = mapped_column(JSON, nullable=False)
     description: Mapped[Optional[Dict[str, str]]] = mapped_column(JSON, nullable=True)
     
-    author: Mapped[str] = mapped_column(String(255), nullable=False)
+    author: Mapped[Dict[str, str]] = mapped_column(JSON, nullable=False)
+    
     cover_url: Mapped[Optional[str]] = mapped_column(String(500), nullable=True)
     file_url: Mapped[str] = mapped_column(String(500), nullable=False) 
-    page_count: Mapped[int] = mapped_column(Integer, default=0)
+    page_count: Mapped[int] = mapped_column("page_count", Integer, default=0)
     language: Mapped[str] = mapped_column(String(10), default="uz")
+    
     category = relationship("Category", backref="books")

@@ -1,0 +1,455 @@
+'use client';
+
+import React, { useState, useEffect } from 'react';
+import { Book } from '../../types/book';
+import { getLocalizedText } from '../../services/admin';
+import { useLanguage } from '../../context/LanguageContext';
+
+interface BookModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  onSubmit?: (data: any) => Promise<void>;
+  onSuccess?: () => void;
+  initialData?: Book | null;
+  lang?: 'ru' | 'uz' | 'en';
+  categories: any[];
+}
+
+export function BookModal({
+  isOpen,
+  onClose,
+  onSubmit,
+  onSuccess,
+  initialData,
+  lang = 'ru',
+  categories,
+}: BookModalProps) {
+  const { t } = useLanguage();
+  const text = t.adminBooks.modal;
+
+  const [activeLangTab, setActiveLangTab] = useState<'ru' | 'uz' | 'en'>('ru');
+
+  const [titleRu, setTitleRu] = useState('');
+  const [titleUz, setTitleUz] = useState('');
+  const [titleEn, setTitleEn] = useState('');
+
+  const [authorRu, setAuthorRu] = useState('');
+  const [authorUz, setAuthorUz] = useState('');
+  const [authorEn, setAuthorEn] = useState('');
+
+  const [descRu, setDescRu] = useState('');
+  const [descUz, setDescUz] = useState('');
+  const [descEn, setDescEn] = useState('');
+
+  const [categoryId, setCategoryId] = useState('');
+  const [pageCount, setPageCount] = useState('0');
+  const [language, setLanguage] = useState('uz');
+
+  const [coverMode, setCoverMode] = useState<'upload' | 'url'>('upload');
+  const [coverUrl, setCoverUrl] = useState('');
+  const [uploadingCover, setUploadingCover] = useState(false);
+
+  const [fileMode, setFileMode] = useState<'upload' | 'url'>('upload');
+  const [fileUrl, setFileUrl] = useState('');
+  const [uploadingFile, setUploadingFile] = useState(false);
+
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (initialData) {
+      const tObj = initialData.title;
+      const aObj = initialData.author;
+      const dObj = initialData.description;
+
+      setTitleRu(typeof tObj === 'object' && tObj ? tObj.ru || '' : typeof tObj === 'string' ? tObj : '');
+      setTitleUz(typeof tObj === 'object' && tObj ? tObj.uz || '' : '');
+      setTitleEn(typeof tObj === 'object' && tObj ? tObj.en || '' : '');
+
+      setAuthorRu(typeof aObj === 'object' && aObj ? aObj.ru || '' : typeof aObj === 'string' ? aObj : '');
+      setAuthorUz(typeof aObj === 'object' && aObj ? aObj.uz || '' : '');
+      setAuthorEn(typeof aObj === 'object' && aObj ? aObj.en || '' : '');
+
+      setDescRu(typeof dObj === 'object' && dObj ? dObj.ru || '' : typeof dObj === 'string' ? dObj : '');
+      setDescUz(typeof dObj === 'object' && dObj ? dObj.uz || '' : '');
+      setDescEn(typeof dObj === 'object' && dObj ? dObj.en || '' : '');
+
+      setCategoryId(String(initialData.category_id || initialData.category?.id || ''));
+      setPageCount(initialData.page_count ? String(initialData.page_count) : '0');
+      setLanguage(initialData.language || 'uz');
+
+      setCoverUrl(initialData.cover_url || '');
+      setFileUrl(initialData.file_url || '');
+    } else {
+      resetForm();
+    }
+  }, [initialData, isOpen]);
+
+  const resetForm = () => {
+    setTitleRu(''); setTitleUz(''); setTitleEn('');
+    setAuthorRu(''); setAuthorUz(''); setAuthorEn('');
+    setDescRu(''); setDescUz(''); setDescEn('');
+    setCategoryId('');
+    setPageCount('0');
+    setLanguage('uz');
+    setCoverUrl('');
+    setFileUrl('');
+  };
+
+  const handleFileUpload = async (
+    e: React.ChangeEvent<HTMLInputElement>,
+    folder: 'covers' | 'books',
+    setUrl: (url: string) => void,
+    setUploading: (loading: boolean) => void
+  ) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setUploading(true);
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('folder', folder);
+
+    try {
+      const res = await fetch('/api/upload', {
+        method: 'POST',
+        body: formData,
+      });
+
+      const data = await res.json();
+      if (res.ok && data.url) {
+        setUrl(data.url);
+      } else {
+        alert(data.error || text.errGeneral);
+      }
+    } catch (err) {
+      alert('Network Error');
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+
+    // В FastAPI отправляем объект словаря для мультиязычных полей
+    const payload = {
+      category_id: Number(categoryId),
+      title: { ru: titleRu, uz: titleUz, en: titleEn },
+      author: { ru: authorRu, uz: authorUz, en: authorEn },
+      description: { ru: descRu, uz: descUz, en: descEn },
+      cover_url: coverUrl || null,
+      file_url: fileUrl,
+      page_count: Number(pageCount) || 0,
+      language: language,
+    };
+
+    try {
+      if (onSubmit) {
+        await onSubmit(payload);
+      }
+      if (onSuccess) {
+        onSuccess();
+      }
+      onClose();
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  if (!isOpen) return null;
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm overflow-y-auto">
+      <div className="bg-white rounded-xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto p-6 text-slate-800">
+        <h2 className="text-xl font-bold mb-4 text-slate-900">
+          {initialData ? text.titleEdit : text.titleAdd}
+        </h2>
+
+        <form onSubmit={handleSubmit} className="space-y-5">
+          {/* Языковые вкладки */}
+          <div className="flex border-b border-slate-200 mb-4">
+            {(['ru', 'uz', 'en'] as const).map((l) => (
+              <button
+                key={l}
+                type="button"
+                onClick={() => setActiveLangTab(l)}
+                className={`px-4 py-2 font-medium text-sm border-b-2 transition-colors ${
+                  activeLangTab === l
+                    ? 'border-indigo-600 text-indigo-600 font-bold'
+                    : 'border-transparent text-slate-500 hover:text-slate-800'
+                }`}
+              >
+                {l === 'ru' ? text.tabRu : l === 'uz' ? text.tabUz : text.tabEn}
+              </button>
+            ))}
+          </div>
+
+          {/* Вкладка RU */}
+          {activeLangTab === 'ru' && (
+            <div className="space-y-3">
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">{text.titleRu} *</label>
+                <input
+                  type="text"
+                  required
+                  value={titleRu}
+                  onChange={(e) => setTitleRu(e.target.value)}
+                  className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">{text.authorRu} *</label>
+                <input
+                  type="text"
+                  required
+                  value={authorRu}
+                  onChange={(e) => setAuthorRu(e.target.value)}
+                  className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">{text.descriptionRu}</label>
+                <textarea
+                  rows={3}
+                  value={descRu}
+                  onChange={(e) => setDescRu(e.target.value)}
+                  className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none text-sm"
+                />
+              </div>
+            </div>
+          )}
+
+          {/* Вкладка UZ */}
+          {activeLangTab === 'uz' && (
+            <div className="space-y-3">
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">{text.titleUz}</label>
+                <input
+                  type="text"
+                  value={titleUz}
+                  onChange={(e) => setTitleUz(e.target.value)}
+                  className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">{text.authorUz}</label>
+                <input
+                  type="text"
+                  value={authorUz}
+                  onChange={(e) => setAuthorUz(e.target.value)}
+                  className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">{text.descriptionUz}</label>
+                <textarea
+                  rows={3}
+                  value={descUz}
+                  onChange={(e) => setDescUz(e.target.value)}
+                  className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none text-sm"
+                />
+              </div>
+            </div>
+          )}
+
+          {/* Вкладка EN */}
+          {activeLangTab === 'en' && (
+            <div className="space-y-3">
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">{text.titleEn}</label>
+                <input
+                  type="text"
+                  value={titleEn}
+                  onChange={(e) => setTitleEn(e.target.value)}
+                  className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">{text.authorEn}</label>
+                <input
+                  type="text"
+                  value={authorEn}
+                  onChange={(e) => setAuthorEn(e.target.value)}
+                  className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">{text.descriptionEn}</label>
+                <textarea
+                  rows={3}
+                  value={descEn}
+                  onChange={(e) => setDescEn(e.target.value)}
+                  className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none text-sm"
+                />
+              </div>
+            </div>
+          )}
+
+          {/* Общие параметры */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-2 border-t">
+            <div>
+              <label className="block text-xs font-semibold text-slate-600 mb-1">{text.category} *</label>
+              <select
+                required
+                value={categoryId}
+                onChange={(e) => setCategoryId(e.target.value)}
+                className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none bg-white text-sm"
+              >
+                <option value="">{text.selectCategory}</option>
+                {categories.map((cat) => (
+                  <option key={cat.id} value={cat.id}>
+                    {getLocalizedText(cat.name, lang)}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-600 mb-1">{text.language}</label>
+              <select
+                value={language}
+                onChange={(e) => setLanguage(e.target.value)}
+                className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none bg-white text-sm"
+              >
+                <option value="uz">O'zbekcha</option>
+                <option value="ru">Русский</option>
+                <option value="en">English</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-600 mb-1">{text.pages}</label>
+              <input
+                type="number"
+                value={pageCount}
+                onChange={(e) => setPageCount(e.target.value)}
+                className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none text-sm"
+              />
+            </div>
+          </div>
+
+          {/* Загрузка обложки */}
+          <div className="border p-3 rounded-lg bg-slate-50 space-y-2">
+            <div className="flex justify-between items-center">
+              <label className="text-xs font-bold text-slate-700">{text.coverTitle}</label>
+              <div className="text-xs space-x-2">
+                <button
+                  type="button"
+                  onClick={() => setCoverMode('upload')}
+                  className={`px-2 py-1 rounded ${coverMode === 'upload' ? 'bg-indigo-600 text-white' : 'bg-slate-200 text-slate-700'}`}
+                >
+                  {text.uploadFile}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCoverMode('url')}
+                  className={`px-2 py-1 rounded ${coverMode === 'url' ? 'bg-indigo-600 text-white' : 'bg-slate-200 text-slate-700'}`}
+                >
+                  {text.insertUrl}
+                </button>
+              </div>
+            </div>
+
+            {coverMode === 'upload' ? (
+              <input
+                type="file"
+                accept="image/*"
+                onChange={(e) => handleFileUpload(e, 'covers', setCoverUrl, setUploadingCover)}
+                disabled={uploadingCover}
+                className="w-full text-xs text-slate-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100"
+              />
+            ) : (
+              <input
+                type="url"
+                value={coverUrl || ''}
+                onChange={(e) => setCoverUrl(e.target.value)}
+                className="w-full px-3 py-1.5 border rounded text-xs focus:ring-2 focus:ring-indigo-500 outline-none"
+              />
+            )}
+
+            {uploadingCover && <p className="text-xs text-indigo-600 font-medium animate-pulse">{text.uploading}</p>}
+
+            {coverUrl && (
+              <div className="mt-2 flex items-center space-x-3">
+                <img src={coverUrl} alt="Cover" className="w-12 h-16 object-cover rounded border" />
+                <span className="text-[10px] text-slate-500 truncate max-w-xs">{coverUrl}</span>
+              </div>
+            )}
+          </div>
+
+          {/* Загрузка PDF файла */}
+          <div className="border p-3 rounded-lg bg-slate-50 space-y-2">
+            <div className="flex justify-between items-center">
+              <label className="text-xs font-bold text-slate-700">{text.fileTitle} *</label>
+              <div className="text-xs space-x-2">
+                <button
+                  type="button"
+                  onClick={() => setFileMode('upload')}
+                  className={`px-2 py-1 rounded ${fileMode === 'upload' ? 'bg-indigo-600 text-white' : 'bg-slate-200 text-slate-700'}`}
+                >
+                  {text.uploadFile}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setFileMode('url')}
+                  className={`px-2 py-1 rounded ${fileMode === 'url' ? 'bg-indigo-600 text-white' : 'bg-slate-200 text-slate-700'}`}
+                >
+                  {text.insertUrl}
+                </button>
+              </div>
+            </div>
+
+            {fileMode === 'upload' ? (
+              <input
+                type="file"
+                accept=".pdf,.epub"
+                onChange={(e) => handleFileUpload(e, 'books', setFileUrl, setUploadingFile)}
+                disabled={uploadingFile}
+                className="w-full text-xs text-slate-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100"
+              />
+            ) : (
+              <input
+                type="url"
+                required
+                value={fileUrl || ''}
+                onChange={(e) => setFileUrl(e.target.value)}
+                className="w-full px-3 py-1.5 border rounded text-xs focus:ring-2 focus:ring-indigo-500 outline-none"
+              />
+            )}
+
+            {uploadingFile && <p className="text-xs text-indigo-600 font-medium animate-pulse">{text.uploading}</p>}
+
+            {fileUrl && (
+              <div className="mt-1">
+                <a href={fileUrl} target="_blank" rel="noreferrer" className="text-xs text-indigo-600 underline truncate block">
+                  📄 {fileUrl}
+                </a>
+              </div>
+            )}
+          </div>
+
+          {/* Кнопки действий */}
+          <div className="flex justify-end space-x-3 pt-4 border-t">
+            <button
+              type="button"
+              onClick={onClose}
+              className="px-4 py-2 border rounded-lg text-slate-600 hover:bg-slate-100 transition-colors text-sm font-medium"
+            >
+              {text.cancel}
+            </button>
+            <button
+              type="submit"
+              disabled={loading || uploadingCover || uploadingFile}
+              className="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg transition-colors text-sm font-medium disabled:opacity-50"
+            >
+              {loading ? text.saving : text.save}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}
+
+export default BookModal;

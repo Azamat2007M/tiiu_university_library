@@ -1,0 +1,225 @@
+import Cookies from 'js-cookie';
+import { CreateHeroSlidePayload, HeroSlide, LocalizedString } from '../types/admin';
+import { Book } from '../types/book';
+import { Category } from '../types/category';
+
+const BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api/v1';
+
+export interface GetBooksParams {
+  search?: string;
+  limit?: number;
+  offset?: number;
+  category_id?: number | string;
+  [key: string]: any;
+}
+
+export interface CreateAdminPayload {
+  email: string;
+  full_name?: string;
+  password: string;
+}
+
+export interface UpdateAdminPayload {
+  email?: string;
+  full_name?: string;
+  password?: string;
+}
+
+export interface AdminUser {
+  id: number;
+  email: string;
+  full_name?: string;
+  role: string;
+  is_active: boolean;
+}
+
+async function fetchWithAuth(endpoint: string, options: RequestInit = {}) {
+  const token = Cookies.get('access_token');
+
+  const headers = new Headers(options.headers || {});
+  if (token) {
+    headers.set('Authorization', `Bearer ${token}`);
+  }
+  headers.set('Content-Type', 'application/json');
+
+  const response = await fetch(`${BASE_URL}${endpoint}`, {
+    ...options,
+    headers,
+  });
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(
+      typeof errorData.detail === 'string'
+        ? errorData.detail
+        : JSON.stringify(errorData.detail) || `API Error: ${response.status}`
+    );
+  }
+
+  if (response.status === 204) {
+    return null;
+  }
+
+  return response.json();
+}
+
+export interface CreateCategoryPayload {
+  slug: string;
+  name: {
+    ru: string;
+    uz: string;
+    en: string;
+  };
+}
+
+export interface BookPayload {
+  title: LocalizedString;
+  author: LocalizedString;
+  category_id: number;
+  publication_year?: number;
+  pages_count?: number;
+  cover_url?: string;
+  file_url?: string;
+  description?: LocalizedString;
+  is_bestseller?: boolean;
+}
+
+export function getCurrentAdminId(): number | null {
+  const token = Cookies.get('access_token');
+  if (!token) return null;
+  try {
+    const base64Url = token.split('.')[1];
+    if (!base64Url) return null;
+    const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
+    const jsonPayload = decodeURIComponent(
+      atob(base64)
+        .split('')
+        .map((c) => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2))
+        .join('')
+    );
+    const payload = JSON.parse(jsonPayload);
+    return payload.sub ? Number(payload.sub) : null;
+  } catch {
+    return null;
+  }
+}
+
+export const adminApi = {
+  // Книги и категории
+  getBooks: (params?: GetBooksParams): Promise<Book[]> => {
+    const query = new URLSearchParams();
+
+    if (params) {
+      if (params.search && params.search.trim() !== '') {
+        query.append('search', params.search.trim());
+      }
+      if (params.limit !== undefined && params.limit !== null) {
+        query.append('limit', String(params.limit));
+      }
+      if (params.offset !== undefined && params.offset !== null) {
+        query.append('offset', String(params.offset));
+      }
+      if (params.category_id !== undefined && params.category_id !== null && params.category_id !== 'all') {
+        query.append('category_id', String(params.category_id));
+      }
+    }
+
+    const queryString = query.toString();
+    const endpoint = `/books/${queryString ? `?${queryString}` : ''}`;
+
+    return fetchWithAuth(endpoint);
+  },
+
+  createBook: (data: BookPayload): Promise<Book> =>
+    fetchWithAuth('/books/', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+
+  updateBook: (id: number, data: Partial<BookPayload>): Promise<Book> =>
+    fetchWithAuth(`/books/${id}/`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    }),
+
+  deleteBook: (id: number): Promise<void> =>
+    fetchWithAuth(`/books/${id}/`, {
+      method: 'DELETE',
+    }),
+
+  getCategories: (): Promise<Category[]> => fetchWithAuth('/categories/'),
+
+  createCategory: (data: CreateCategoryPayload): Promise<Category> =>
+    fetchWithAuth('/categories/', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+
+  updateCategory: (id: number, data: Partial<CreateCategoryPayload>): Promise<Category> =>
+    fetchWithAuth(`/categories/${id}/`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    }),
+
+  deleteCategory: (id: number): Promise<void> =>
+    fetchWithAuth(`/categories/${id}/`, {
+      method: 'DELETE',
+    }),
+
+  // Hero Slides
+  getHeroSlides: (): Promise<HeroSlide[]> => fetchWithAuth('/hero-slides/'),
+
+  createHeroSlide: (slideData: CreateHeroSlidePayload): Promise<HeroSlide> =>
+    fetchWithAuth('/hero-slides/', {
+      method: 'POST',
+      body: JSON.stringify(slideData),
+    }),
+
+  updateHeroSlide: (id: string | number, slideData: Partial<CreateHeroSlidePayload>): Promise<HeroSlide> =>
+    fetchWithAuth(`/hero-slides/${id}/`, {
+      method: 'PUT',
+      body: JSON.stringify(slideData),
+    }),
+
+  deleteHeroSlide: (id: string | number): Promise<void> =>
+    fetchWithAuth(`/hero-slides/${id}/`, {
+      method: 'DELETE',
+    }),
+
+  getAdmins: (): Promise<AdminUser[]> => fetchWithAuth('/users/'),
+
+  createAdmin: (data: CreateAdminPayload): Promise<AdminUser> =>
+    fetchWithAuth('/users/', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+
+  updateAdmin: (id: number, data: UpdateAdminPayload): Promise<AdminUser> =>
+    fetchWithAuth(`/users/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    }),
+
+  deleteAdmin: (id: number): Promise<void> =>
+    fetchWithAuth(`/users/${id}`, {
+      method: 'DELETE',
+    }),
+
+  checkHealth: async (): Promise<boolean> => {
+    try {
+      const res = await fetch(`${BASE_URL}/books/`, { method: 'GET' });
+      return res.ok;
+    } catch {
+      return false;
+    }
+  },
+};
+
+export function getLocalizedText(
+  value: LocalizedString | string | undefined | null,
+  lang: 'ru' | 'uz' | 'en' = 'ru'
+): string {
+  if (!value) return '';
+  if (typeof value === 'string') return value;
+  return value[lang] || value.ru || value.uz || value.en || '';
+}

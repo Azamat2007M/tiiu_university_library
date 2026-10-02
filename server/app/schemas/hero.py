@@ -1,15 +1,15 @@
-from pydantic import BaseModel, Field
-from typing import Dict, List, Optional
+from pydantic import BaseModel, ConfigDict
+from typing import Dict, List, Optional, Union
 
 
 class BookInSlideResponse(BaseModel):
     id: int
-    title: Dict[str, str]
-    author: str
-    cover_image_url: Optional[str] = Field(default=None, alias="cover_url")
+    title: Union[Dict[str, str], str]
+    author: Union[Dict[str, str], str]
+    cover_url: Optional[str] = None
+    cover_image_url: Optional[str] = None
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True, populate_by_name=True)
 
 
 class HeroSlideBookResponse(BaseModel):
@@ -19,8 +19,7 @@ class HeroSlideBookResponse(BaseModel):
     position: int
     book: BookInSlideResponse
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class HeroSlideBase(BaseModel):
@@ -39,12 +38,28 @@ class HeroSlideBase(BaseModel):
 
 
 class HeroSlideCreate(HeroSlideBase):
-    book_ids: List[int]
+    book_ids: List[int] = []
+
+
+# --- ДОБАВЛЕНО: Схема для обновления слайда ---
+class HeroSlideUpdate(BaseModel):
+    category_key: Optional[str] = None
+    badge_uz: Optional[str] = None
+    badge_ru: Optional[str] = None
+    badge_en: Optional[str] = None
+    title_uz: Optional[str] = None
+    title_ru: Optional[str] = None
+    title_en: Optional[str] = None
+    description_uz: Optional[str] = None
+    description_ru: Optional[str] = None
+    description_en: Optional[str] = None
+    bg_image_url: Optional[str] = None
+    order_index: Optional[int] = None
+    book_ids: Optional[List[int]] = None
 
 
 class HeroSlideResponse(HeroSlideBase):
     id: int
     books: List[HeroSlideBookResponse] = []
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)

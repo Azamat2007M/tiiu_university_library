@@ -1,34 +1,57 @@
 from typing import List, Optional
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
+from sqlalchemy import or_, cast, String
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
 from sqlalchemy.orm import selectinload
 
 from app.core.database import get_db
 from app.models.book import Book
-from app.schemas.book import BookCreate, BookResponse
+from app.schemas.book import BookCreate, BookUpdate, BookResponse
+from app.models.hero import HeroSlideBook
 
 router = APIRouter()
+
 
 @router.get("/", response_model=List[BookResponse])
 async def get_books(
     category_id: Optional[int] = None,
     language: Optional[str] = None,
+    popular: Optional[bool] = Query(None),
+    search: Optional[str] = Query(None, description="Поисковый запрос (название или автор)"),
     skip: int = 0,
     limit: int = 20,
     db: AsyncSession = Depends(get_db)
 ):
     query = select(Book).options(selectinload(Book.category))
-    
+
+    # Поиск по названию или автору (работает с JSON/JSONB и строками)
+    if search and search.strip():
+        search_pattern = f"%{search.strip()}%"
+        query = query.where(
+            or_(
+                cast(Book.title, String).ilike(search_pattern),
+                cast(Book.author, String).ilike(search_pattern)
+            )
+        )
+
+    if popular:
+        if hasattr(Book, "is_bestseller"):
+            query = query.where(Book.is_bestseller == True)
+        elif hasattr(Book, "is_popular"):
+            query = query.where(Book.is_popular == True)
+
     if category_id:
         query = query.where(Book.category_id == category_id)
     if language:
         query = query.where(Book.language == language)
-        
+
     query = query.offset(skip).limit(limit)
+    
     result = await db.execute(query)
     books = result.scalars().all()
     return books
+
 
 @router.get("/{book_id}", response_model=BookResponse)
 async def get_book(book_id: int, db: AsyncSession = Depends(get_db)):
@@ -42,6 +65,7 @@ async def get_book(book_id: int, db: AsyncSession = Depends(get_db)):
             detail="Книга не найдена"
         )
     return book
+
 
 @router.post("/", response_model=BookResponse, status_code=status.HTTP_201_CREATED)
 async def create_book(book_in: BookCreate, db: AsyncSession = Depends(get_db)):
@@ -57,8 +81,65 @@ async def create_book(book_in: BookCreate, db: AsyncSession = Depends(get_db)):
     )
     db.add(new_book)
     await db.commit()
-    await db.refresh(new_book)
     
     query = select(Book).where(Book.id == new_book.id).options(selectinload(Book.category))
     result = await db.execute(query)
     return result.scalar_one()
+
+
+@router.put("/{book_id}", response_model=BookResponse)
+async def update_book(
+    book_id: int,
+    book_in: BookUpdate,
+    db: AsyncSession = Depends(get_db)
+):
+    query = select(Book).where(Book.id == book_id).options(selectinload(Book.category))
+    result = await db.execute(query)
+    book = result.scalar_one_or_none()
+
+    if not book:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Книга не найдена"
+        )
+
+    # Обновляем только переданные поля
+    update_data = book_in.model_dump(exclude_unset=True)
+    for field, value in update_data.items():
+        setattr(book, field, value)
+
+    await db.commit()
+    await db.refresh(book)
+
+    # Перезагружаем связь category для генерации корректного BookResponse
+    result = await db.execute(query)
+    return result.scalar_one()
+
+
+@router.delete("/{book_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_book(
+    book_id: int,
+    db: AsyncSession = Depends(get_db)
+):
+    book = await db.get(Book, book_id)
+    if not book:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Книга не найдена"
+        )
+
+    # 1. Проверяем, прикреплена ли книга хотя бы к одному Hero-слайду
+    hero_link_query = select(HeroSlideBook).where(HeroSlideBook.book_id == book_id).limit(1)
+    hero_link_result = await db.execute(hero_link_query)
+    is_linked = hero_link_result.scalar_one_or_none()
+
+    if is_linked:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Вам нельзя удалить эту книгу, так как она прикреплена к Hero-слайдеру"
+        )
+
+    # 2. Если не прикреплена — удаляем
+    await db.delete(book)
+    await db.commit()
+    return None

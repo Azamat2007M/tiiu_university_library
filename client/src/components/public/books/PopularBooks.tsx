@@ -2,25 +2,28 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import BookCard, { BookItem } from './BookCard';
+import BookCard from './BookCard';
+import { Book } from '@/types/book';
 import { useLanguage } from '@/context/LanguageContext';
 
 export default function PopularBooks() {
   const { lang } = useLanguage();
-  const [books, setBooks] = useState<BookItem[]>([]);
+  const [books, setBooks] = useState<Book[]>([]);
   const [loading, setLoading] = useState(true);
-
-  
 
   useEffect(() => {
     async function fetchPopularBooks() {
       try {
         const res = await fetch('http://localhost:8000/api/v1/books/?limit=10&popular=true');
-        if (!res.ok) throw new Error('Failed to fetch popular books');
+        if (!res.ok) {
+          setBooks([]);
+          return;
+        }
         const data = await res.json();
         setBooks(Array.isArray(data) ? data : data.items || []);
       } catch (err) {
         console.error('Error loading popular books:', err);
+        setBooks([]);
       } finally {
         setLoading(false);
       }
