@@ -25,17 +25,13 @@ export default function BookReadPage() {
   const params = useParams();
   const id = params?.id;
   const { lang } = useLanguage();
-
   const [book, setBook] = useState<Book | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  
-  // Состояния ридера
-  const [theme, setTheme] = useState<ThemeMode>('sepia'); // Сепия по умолчанию
+  const [theme, setTheme] = useState<ThemeMode>('sepia');
   const [isFullscreen, setIsFullscreen] = useState(false);
   const readerContainerRef = useRef<HTMLDivElement>(null);
 
-  // Переводы
   const labels = {
     backToBook: lang === 'uz' ? 'Kitobga qaytish' : lang === 'ru' ? 'К книге' : 'Back to book',
     download: lang === 'uz' ? 'Yuklab olish' : lang === 'ru' ? 'Скачать' : 'Download',
@@ -73,7 +69,6 @@ export default function BookReadPage() {
     fetchBook();
   }, [id]);
 
-  // Переключение полноэкранного режима
   const toggleFullscreen = () => {
     if (!readerContainerRef.current) return;
 
@@ -131,7 +126,6 @@ export default function BookReadPage() {
   const title = renderText(book.title);
   const author = renderText(book.author);
 
-  // Стили тем
   const themeStyles = {
     light: {
       bg: 'bg-slate-100',
@@ -156,7 +150,6 @@ export default function BookReadPage() {
     },
   }[theme];
 
-  // Ссылка для скачивания
   const ext = book.file_url.split('.').pop()?.split('?')[0] || 'pdf';
   const cleanTitle = title ? title.replace(/[/\\?%*:|"<>]/g, '_') : 'book';
   const downloadFileName = `${cleanTitle}.${ext}`;
@@ -167,11 +160,9 @@ export default function BookReadPage() {
       ref={readerContainerRef}
       className={`min-h-screen flex flex-col transition-colors duration-300 relative ${themeStyles.bg}`}
     >
-      {/* ВЕРХНЯЯ ПАНЕЛЬ (HEADER) */}
       <header
         className={`h-14 sm:h-16 px-3 sm:px-6 border-b flex items-center justify-between shrink-0 sticky top-0 z-30 backdrop-blur-md transition-colors ${themeStyles.headerBg}`}
       >
-        {/* Левая часть: Кнопка "Назад" */}
         <Link
           href={`/catalog/${id}`}
           className={`flex items-center gap-1.5 p-2 sm:px-3 sm:py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition-colors shrink-0 ${themeStyles.buttonHover}`}
@@ -181,7 +172,6 @@ export default function BookReadPage() {
           <span className="hidden sm:inline">{labels.backToBook}</span>
         </Link>
 
-        {/* Название книги и автор (По центру) */}
         <div className="truncate text-center px-2 flex-1 max-w-md">
           <h1 className="text-xs sm:text-sm font-bold truncate leading-tight">
             {title}
@@ -191,14 +181,11 @@ export default function BookReadPage() {
           </p>
         </div>
 
-        {/* На мобильном: только Скачать. На десктопе: Все контролы */}
         <div className="flex items-center gap-1.5 shrink-0">
-          
-          {/* Десктопные темы и Fullscreen */}
           <div className="hidden sm:flex items-center bg-black/5 p-1 rounded-xl gap-0.5">
             <button
               onClick={() => setTheme('light')}
-              className={`p-1.5 rounded-lg text-xs font-semibold transition-all ${
+              className={`p-1.5 rounded-lg text-xs cursor-pointer font-semibold transition-all ${
                 theme === 'light' ? themeStyles.activeThemeBtn : 'opacity-60 hover:opacity-100'
               }`}
               title={labels.themeLight}
@@ -207,7 +194,7 @@ export default function BookReadPage() {
             </button>
             <button
               onClick={() => setTheme('sepia')}
-              className={`p-1.5 rounded-lg text-xs font-semibold transition-all ${
+              className={`p-1.5 rounded-lg text-xs cursor-pointer font-semibold transition-all ${
                 theme === 'sepia' ? themeStyles.activeThemeBtn : 'opacity-60 hover:opacity-100'
               }`}
               title={labels.themeSepia}
@@ -216,7 +203,7 @@ export default function BookReadPage() {
             </button>
             <button
               onClick={() => setTheme('dark')}
-              className={`p-1.5 rounded-lg text-xs font-semibold transition-all ${
+              className={`p-1.5 rounded-lg cursor-pointer text-xs font-semibold transition-all ${
                 theme === 'dark' ? themeStyles.activeThemeBtn : 'opacity-60 hover:opacity-100'
               }`}
               title={labels.themeDark}
@@ -227,13 +214,12 @@ export default function BookReadPage() {
 
           <button
             onClick={toggleFullscreen}
-            className={`hidden sm:flex p-2 rounded-xl transition-colors ${themeStyles.buttonHover}`}
+            className={`hidden sm:flex cursor-pointer p-2 rounded-xl transition-colors ${themeStyles.buttonHover}`}
             title={labels.fullscreen}
           >
             {isFullscreen ? <Minimize2 size={18} /> : <Maximize2 size={18} />}
           </button>
 
-          {/* Кнопка "Скачать" */}
           <a
             href={downloadProxyUrl}
             download={downloadFileName}
@@ -246,7 +232,6 @@ export default function BookReadPage() {
         </div>
       </header>
 
-      {/* ОБЛАСТЬ ПРОСМОТРА КНИГИ */}
       <main className="flex-1 w-full flex justify-center p-1 sm:p-4 md:p-6 pb-20 sm:pb-6 overflow-hidden">
         <div className="w-full max-w-5xl h-full flex flex-col rounded-xl sm:rounded-2xl overflow-hidden shadow-lg border border-black/10 bg-white relative">
           <iframe
@@ -258,12 +243,10 @@ export default function BookReadPage() {
         </div>
       </main>
 
-      {/* МОБИЛЬНАЯ ПЛАВАЮЩАЯ ПАНЕЛЬ УПРАВЛЕНИЯ (MOBILE DOCK) */}
       <div className="sm:hidden fixed bottom-3 left-1/2 -translate-x-1/2 z-40 w-[92%] max-w-xs">
         <div
           className={`flex items-center justify-between p-1.5 rounded-2xl border shadow-xl backdrop-blur-lg transition-colors ${themeStyles.dockBg}`}
         >
-          {/* Темы для мобильного */}
           <div className="flex items-center gap-1 flex-1 justify-around">
             <button
               onClick={() => setTheme('light')}
@@ -297,8 +280,6 @@ export default function BookReadPage() {
           </div>
 
           <div className="w-[1px] h-6 bg-current opacity-20 mx-1" />
-
-          {/* Кнопка Fullscreen для мобильного */}
           <button
             onClick={toggleFullscreen}
             className={`p-2 rounded-xl transition-colors ${themeStyles.buttonHover}`}

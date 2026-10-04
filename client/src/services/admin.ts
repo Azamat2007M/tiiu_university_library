@@ -8,8 +8,11 @@ const BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api/v
 export interface GetBooksParams {
   search?: string;
   limit?: number;
+  skip?: number;
   offset?: number;
   category_id?: number | string;
+  language?: string;
+  popular?: boolean;
   [key: string]: any;
 }
 
@@ -73,14 +76,15 @@ export interface CreateCategoryPayload {
 }
 
 export interface BookPayload {
-  title: LocalizedString;
-  author: LocalizedString;
+  title: string | LocalizedString;
+  author: string | LocalizedString;
   category_id: number;
-  publication_year?: number;
-  pages_count?: number;
-  cover_url?: string;
-  file_url?: string;
-  description?: LocalizedString;
+  page_count?: number | null;
+  pages_count?: number | null;
+  language?: string | null;
+  cover_url?: string | null;
+  file_url?: string | null;
+  description?: string | LocalizedString | null;
   is_bestseller?: boolean;
 }
 
@@ -105,7 +109,6 @@ export function getCurrentAdminId(): number | null {
 }
 
 export const adminApi = {
-  // Книги и категории
   getBooks: (params?: GetBooksParams): Promise<Book[]> => {
     const query = new URLSearchParams();
 
@@ -116,34 +119,55 @@ export const adminApi = {
       if (params.limit !== undefined && params.limit !== null) {
         query.append('limit', String(params.limit));
       }
-      if (params.offset !== undefined && params.offset !== null) {
-        query.append('offset', String(params.offset));
+      const skipValue = params.skip ?? params.offset;
+      if (skipValue !== undefined && skipValue !== null) {
+        query.append('skip', String(skipValue));
       }
       if (params.category_id !== undefined && params.category_id !== null && params.category_id !== 'all') {
         query.append('category_id', String(params.category_id));
       }
+      if (params.language) {
+        query.append('language', params.language);
+      }
+      if (params.popular) {
+        query.append('popular', 'true');
+      }
     }
 
     const queryString = query.toString();
-    const endpoint = `/books/${queryString ? `?${queryString}` : ''}`;
+    const endpoint = `/books${queryString ? `?${queryString}` : ''}`;
 
     return fetchWithAuth(endpoint);
   },
 
-  createBook: (data: BookPayload): Promise<Book> =>
-    fetchWithAuth('/books/', {
-      method: 'POST',
-      body: JSON.stringify(data),
-    }),
+  createBook: (data: BookPayload): Promise<Book> => {
+    const payload = {
+      ...data,
+      page_count: data.page_count ?? data.pages_count,
+    };
+    delete payload.pages_count;
 
-  updateBook: (id: number, data: Partial<BookPayload>): Promise<Book> =>
-    fetchWithAuth(`/books/${id}/`, {
+    return fetchWithAuth('/books/', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  updateBook: (id: number, data: Partial<BookPayload>): Promise<Book> => {
+    const payload = { ...data };
+    if (payload.pages_count !== undefined && payload.page_count === undefined) {
+      payload.page_count = payload.pages_count;
+    }
+    delete payload.pages_count;
+
+    return fetchWithAuth(`/books/${id}`, {
       method: 'PUT',
-      body: JSON.stringify(data),
-    }),
+      body: JSON.stringify(payload),
+    });
+  },
 
   deleteBook: (id: number): Promise<void> =>
-    fetchWithAuth(`/books/${id}/`, {
+    fetchWithAuth(`/books/${id}`, {
       method: 'DELETE',
     }),
 
@@ -156,17 +180,16 @@ export const adminApi = {
     }),
 
   updateCategory: (id: number, data: Partial<CreateCategoryPayload>): Promise<Category> =>
-    fetchWithAuth(`/categories/${id}/`, {
+    fetchWithAuth(`/categories/${id}`, {
       method: 'PUT',
       body: JSON.stringify(data),
     }),
 
   deleteCategory: (id: number): Promise<void> =>
-    fetchWithAuth(`/categories/${id}/`, {
+    fetchWithAuth(`/categories/${id}`, {
       method: 'DELETE',
     }),
 
-  // Hero Slides
   getHeroSlides: (): Promise<HeroSlide[]> => fetchWithAuth('/hero-slides/'),
 
   createHeroSlide: (slideData: CreateHeroSlidePayload): Promise<HeroSlide> =>
@@ -176,13 +199,13 @@ export const adminApi = {
     }),
 
   updateHeroSlide: (id: string | number, slideData: Partial<CreateHeroSlidePayload>): Promise<HeroSlide> =>
-    fetchWithAuth(`/hero-slides/${id}/`, {
+    fetchWithAuth(`/hero-slides/${id}`, {
       method: 'PUT',
       body: JSON.stringify(slideData),
     }),
 
   deleteHeroSlide: (id: string | number): Promise<void> =>
-    fetchWithAuth(`/hero-slides/${id}/`, {
+    fetchWithAuth(`/hero-slides/${id}`, {
       method: 'DELETE',
     }),
 
@@ -207,7 +230,7 @@ export const adminApi = {
 
   checkHealth: async (): Promise<boolean> => {
     try {
-      const res = await fetch(`${BASE_URL}/books/`, { method: 'GET' });
+      const res = await fetch(`${BASE_URL}/books`, { method: 'GET' });
       return res.ok;
     } catch {
       return false;

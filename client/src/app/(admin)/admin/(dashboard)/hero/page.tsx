@@ -41,16 +41,11 @@ export default function HeroSlidesPage() {
   const dict = dictionaries[currentLang] || ru;
   const t = dict.adminHero;
   const deleteT = deleteModalTranslations[currentLang] || deleteModalTranslations.ru;
-
   const [slides, setSlides] = useState<HeroSlide[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
-
-  // Состояния для редактирования и создания
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingSlide, setEditingSlide] = useState<HeroSlide | null>(null);
-
-  // Состояния для удаления
   const [deleteCandidateId, setDeleteCandidateId] = useState<number | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
@@ -111,7 +106,6 @@ export default function HeroSlidesPage() {
 
   return (
     <div className="space-y-6">
-      {/* Шапка */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-slate-900 tracking-tight">{t.title}</h1>
@@ -121,13 +115,13 @@ export default function HeroSlidesPage() {
           <button
             onClick={loadData}
             disabled={loading}
-            className="inline-flex items-center gap-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-sm font-medium px-3 py-2 rounded-lg transition-colors shadow-sm disabled:opacity-50"
+            className="inline-flex cursor-pointer items-center gap-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-sm font-medium px-3 py-2 rounded-lg transition-colors shadow-sm disabled:opacity-50"
           >
             <RefreshCw size={16} className={loading ? 'animate-spin' : ''} />
           </button>
           <button
             onClick={handleOpenCreateModal}
-            className="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors shadow-sm"
+            className="inline-flex cursor-pointer items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors shadow-sm"
           >
             <Plus size={16} />
             {t.addBtn}
@@ -135,7 +129,6 @@ export default function HeroSlidesPage() {
         </div>
       </div>
 
-      {/* Список слайдов */}
       {loading ? (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {[1, 2].map((n) => (
@@ -235,14 +228,14 @@ export default function HeroSlidesPage() {
                   <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-200/60">
                     <button
                       onClick={() => handleOpenEditModal(slide)}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-white hover:bg-slate-100 border border-slate-200 rounded-lg transition-colors shadow-2xs"
+                      className="inline-flex cursor-pointer items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-white hover:bg-slate-100 border border-slate-200 rounded-lg transition-colors shadow-2xs"
                     >
                       <Pencil size={14} className="text-slate-500" />
                       {t.editBtn}
                     </button>
                     <button
                       onClick={() => setDeleteCandidateId(slide.id)}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-red-600 bg-red-50 hover:bg-red-100 border border-red-200 rounded-lg transition-colors shadow-2xs"
+                      className="inline-flex cursor-pointer items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-red-600 bg-red-50 hover:bg-red-100 border border-red-200 rounded-lg transition-colors shadow-2xs"
                     >
                       <Trash2 size={14} />
                       {t.deleteBtn}
@@ -255,7 +248,6 @@ export default function HeroSlidesPage() {
         </div>
       )}
 
-      {/* Модальное окно */}
       <HeroSlideModal
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
@@ -266,7 +258,6 @@ export default function HeroSlidesPage() {
         categories={categories}
       />
 
-      {/* Модальное окно удаления */}
       {deleteCandidateId !== null && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
           <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-100 text-center space-y-4">
@@ -284,7 +275,7 @@ export default function HeroSlidesPage() {
                 type="button"
                 onClick={() => setDeleteCandidateId(null)}
                 disabled={isDeleting}
-                className="px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition-colors min-w-[100px]"
+                className="px-4 py-2 text-sm cursor-pointer font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition-colors min-w-[100px]"
               >
                 {deleteT.cancelBtn}
               </button>
@@ -292,7 +283,7 @@ export default function HeroSlidesPage() {
                 type="button"
                 onClick={confirmDeleteSlide}
                 disabled={isDeleting}
-                className="px-4 py-2 text-sm font-medium text-white bg-red-600 hover:bg-red-700 rounded-xl transition-colors shadow-sm min-w-[100px] flex items-center justify-center gap-2"
+                className="px-4 py-2 text-sm cursor-pointer font-medium text-white bg-red-600 hover:bg-red-700 rounded-xl transition-colors shadow-sm min-w-[100px] flex items-center justify-center gap-2"
               >
                 {isDeleting ? (
                   <RefreshCw size={16} className="animate-spin" />

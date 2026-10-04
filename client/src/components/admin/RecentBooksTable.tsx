@@ -42,7 +42,6 @@ export function RecentBooksTable({ books, loading }: RecentBooksProps) {
                   <BookOpen size={16} />
                 </div>
                 <div>
-                  {/* ✅ Исправлено с помощью getLocalizedText */}
                   <p className="text-sm font-medium text-slate-800 line-clamp-1">
                     {getLocalizedText(book.title)}
                   </p>

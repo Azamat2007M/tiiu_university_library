@@ -2,10 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { PutObjectCommand } from '@aws-sdk/client-s3';
 import { r2, R2_BUCKET_NAME, R2_PUBLIC_DOMAIN } from '../../../lib/r2';
 
-// Разрешенные форматы для изображений (обложки и слайдер)
 const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/avif', 'image/svg+xml'];
-
-// Разрешенные форматы для книг (PDF, EPUB, DJVU, FB2 и т.д.)
 const ALLOWED_BOOK_TYPES = [
   'application/pdf',
   'application/epub+zip',
@@ -16,14 +13,14 @@ const ALLOWED_BOOK_TYPES = [
 ];
 const ALLOWED_BOOK_EXTENSIONS = ['pdf', 'epub', 'mobi', 'djvu', 'fb2'];
 
-const MAX_IMAGE_SIZE = 10 * 1024 * 1024;  // 10 MB для обложек
-const MAX_BOOK_SIZE = 150 * 1024 * 1024; // 150 MB для книг
+const MAX_IMAGE_SIZE = 10 * 1024 * 1024;
+const MAX_BOOK_SIZE = 150 * 1024 * 1024;
 
 export async function POST(req: NextRequest) {
   try {
     const formData = await req.formData();
     const file = formData.get('file') as File | null;
-    const folder = (formData.get('folder') as string) || 'books'; // 'covers', 'books', 'slider'
+    const folder = (formData.get('folder') as string) || 'books';
 
     if (!file) {
       return NextResponse.json({ error: 'Файл не найден' }, { status: 400 });
@@ -31,7 +28,6 @@ export async function POST(req: NextRequest) {
 
     const ext = (file.name.split('.').pop() || '').toLowerCase();
 
-    // Проверка форматов в зависимости от назначения
     if (folder === 'books') {
       const isAllowedType = ALLOWED_BOOK_TYPES.includes(file.type) || ALLOWED_BOOK_EXTENSIONS.includes(ext);
       if (!isAllowedType) {
@@ -47,7 +43,6 @@ export async function POST(req: NextRequest) {
         );
       }
     } else {
-      // Для обложек (covers) и слайдера (slider)
       if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
         return NextResponse.json(
           { error: 'Неподдерживаемый формат изображения. Загрузите JPEG, PNG, WEBP или GIF.' },
@@ -65,7 +60,6 @@ export async function POST(req: NextRequest) {
     const buffer = Buffer.from(await file.arrayBuffer());
     const fileKey = `${folder}/${Date.now()}-${Math.random().toString(36).substring(2, 9)}.${ext}`;
 
-    // Подбираем правильный ContentType для R2
     let contentType = file.type;
     if (ext === 'pdf') contentType = 'application/pdf';
     else if (ext === 'epub') contentType = 'application/epub+zip';

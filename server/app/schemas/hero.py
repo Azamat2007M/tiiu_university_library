@@ -41,7 +41,6 @@ class HeroSlideCreate(HeroSlideBase):
     book_ids: List[int] = []
 
 
-# --- ДОБАВЛЕНО: Схема для обновления слайда ---
 class HeroSlideUpdate(BaseModel):
     category_key: Optional[str] = None
     badge_uz: Optional[str] = None

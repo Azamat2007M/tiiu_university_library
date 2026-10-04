@@ -10,7 +10,7 @@ interface CategoryModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSuccess: () => void;
-  category?: Category | null; // Если передана категория — включается режим редактирования
+  category?: Category | null;
 }
 
 function generateSlug(text: string): string {
@@ -25,18 +25,14 @@ function generateSlug(text: string): string {
 export function CategoryModal({ isOpen, onClose, onSuccess, category }: CategoryModalProps) {
   const { t } = useLanguage();
   const modalText = t.adminCategories.modal;
-
   const [slug, setSlug] = useState('');
   const [nameRu, setNameRu] = useState('');
   const [nameUz, setNameUz] = useState('');
   const [nameEn, setNameEn] = useState('');
-
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-
   const isEditMode = Boolean(category);
 
-  // Заполняем поля при открытии на редактирование или сбрасываем при создании
   useEffect(() => {
     if (category) {
       setSlug(category.slug || '');
@@ -62,7 +58,6 @@ export function CategoryModal({ isOpen, onClose, onSuccess, category }: Category
 
   const handleEnNameChange = (val: string) => {
     setNameEn(val);
-    // Автоматически генерируем slug только в режиме создания
     if (!isEditMode) {
       setSlug(generateSlug(val));
     }
@@ -113,7 +108,7 @@ export function CategoryModal({ isOpen, onClose, onSuccess, category }: Category
           </h3>
           <button
             onClick={onClose}
-            className="text-slate-400 hover:text-slate-600 rounded-lg p-1 transition-colors"
+            className="text-slate-400 cursor-pointer hover:text-slate-600 rounded-lg p-1 transition-colors"
           >
             <X size={18} />
           </button>
@@ -126,7 +121,6 @@ export function CategoryModal({ isOpen, onClose, onSuccess, category }: Category
             </div>
           )}
 
-          {/* English Name */}
           <div>
             <label className="block text-xs font-medium text-slate-700 mb-1">
               {modalText.nameEnLabel} <span className="text-red-500">*</span>
@@ -187,14 +181,14 @@ export function CategoryModal({ isOpen, onClose, onSuccess, category }: Category
               type="button"
               onClick={onClose}
               disabled={loading}
-              className="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50 rounded-lg transition-colors"
+              className="px-4 cursor-pointer py-2 text-sm font-medium text-slate-600 hover:bg-slate-50 rounded-lg transition-colors"
             >
               {modalText.cancel}
             </button>
             <button
               type="submit"
               disabled={loading}
-              className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors disabled:opacity-50 shadow-sm"
+              className="inline-flex cursor-pointer items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors disabled:opacity-50 shadow-sm"
             >
               {loading && <Loader2 size={16} className="animate-spin" />}
               {loading ? modalText.saving : isEditMode ? 'Сохранить' : modalText.create}
@@ -206,5 +200,4 @@ export function CategoryModal({ isOpen, onClose, onSuccess, category }: Category
   );
 }
 
-// Экспортируем под обоими именами для обратной совместимости
 export const CreateCategoryModal = CategoryModal;

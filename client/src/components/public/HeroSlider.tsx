@@ -51,13 +51,13 @@ export default function HeroSlider() {
   const [loading, setLoading] = useState(true);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isHovered, setIsHovered] = useState(false);
-
+  const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api/v1';
   useEffect(() => {
     let isMounted = true;
 
     async function loadSlides() {
       try {
-        const res = await fetch('http://localhost:8000/api/v1/hero-slides/');
+        const res = await fetch(`${API_BASE_URL}/hero-slides/`);
         if (!res.ok) {
           setSlides([]);
           return;
@@ -182,15 +182,12 @@ export default function HeroSlider() {
         )}
         <div className="absolute inset-0 bg-gradient-to-r from-slate-950/95 via-slate-950/85 to-slate-950/50 backdrop-blur-[2px]" />
 
-        {/* Используем grid с изменением порядка элементов: на мобильных книги сверху (col-start-1), текст снизу (col-start-2), на lg экранах классический порядок через order */}
         <div className="relative z-10 w-full grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 p-6 sm:p-10 lg:p-14 items-center">
           
-          {/* Блок книг: на мобильных сверху (order-1), на больших экранах справа (lg:order-2 lg:col-span-5) */}
           {slideItems.length > 0 && (
             <div className="order-1 lg:order-2 lg:col-span-5 flex justify-center items-center h-[220px] sm:h-[260px] lg:h-[340px] relative">
               <div className="relative w-full max-w-[280px] sm:max-w-[340px] lg:max-w-[380px] h-full flex items-end justify-center pb-2 sm:pb-4">
                 
-                {/* Левая книга */}
                 {slideItems[0] && getBookCover(slideItems[0]) && (
                   <Link
                     href={`/catalog/${getBookId(slideItems[0])}`}
@@ -204,7 +201,6 @@ export default function HeroSlider() {
                   </Link>
                 )}
 
-                {/* Правая книга (если есть 3 книги) */}
                 {slideItems[2] && getBookCover(slideItems[2]) && (
                   <Link
                     href={`/catalog/${getBookId(slideItems[2])}`}
@@ -218,7 +214,6 @@ export default function HeroSlider() {
                   </Link>
                 )}
 
-                {/* Центральная книга */}
                 {slideItems[1] && getBookCover(slideItems[1]) && (
                   <Link
                     href={`/catalog/${getBookId(slideItems[1])}`}
@@ -232,7 +227,6 @@ export default function HeroSlider() {
                   </Link>
                 )}
 
-                {/* Если в слайде ровно 1 книга */}
                 {slideItems.length === 1 && getBookCover(slideItems[0]) && (
                   <Link
                     href={`/catalog/${getBookId(slideItems[0])}`}
@@ -250,7 +244,6 @@ export default function HeroSlider() {
             </div>
           )}
 
-          {/* Текстовый блок: на мобильных снизу (order-2), на больших экранах слева (lg:order-1 lg:col-span-7) */}
           <div className="order-2 lg:order-1 lg:col-span-7 space-y-3 sm:space-y-6 text-white text-center lg:text-left">
             {badgeText && (
               <div className="inline-flex items-center px-3.5 py-1 sm:px-4 sm:py-1.5 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-xs font-semibold text-amber-200 tracking-wide">
@@ -293,15 +286,14 @@ export default function HeroSlider() {
 
         </div>
 
-        {/* Навигация */}
         {slides.length > 1 && (
           <>
             <button
               onClick={prevSlide}
               aria-label="Previous slide"
-              className="absolute left-3 sm:left-4 top-1/2 -translate-y-1/2 z-20 p-2 sm:p-2.5 rounded-full bg-black/30 hover:bg-black/50 text-white/80 hover:text-white backdrop-blur-md transition-all border border-white/10 hidden sm:flex"
+              className="absolute left-3 cursor-pointer sm:left-4 top-1/2 -translate-y-1/2 z-20 p-2 sm:p-2.5 rounded-full bg-black/30 hover:bg-black/50 text-white/80 hover:text-white backdrop-blur-md transition-all border border-white/10 hidden sm:flex"
             >
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg className="w-5 h-5 cursor-pointer" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M15 19l-7-7 7-7" />
               </svg>
             </button>
@@ -309,9 +301,9 @@ export default function HeroSlider() {
             <button
               onClick={nextSlide}
               aria-label="Next slide"
-              className="absolute right-3 sm:right-4 top-1/2 -translate-y-1/2 z-20 p-2 sm:p-2.5 rounded-full bg-black/30 hover:bg-black/50 text-white/80 hover:text-white backdrop-blur-md transition-all border border-white/10 hidden sm:flex"
+              className="absolute right-3 cursor-pointer sm:right-4 top-1/2 -translate-y-1/2 z-20 p-2 sm:p-2.5 rounded-full bg-black/30 hover:bg-black/50 text-white/80 hover:text-white backdrop-blur-md transition-all border border-white/10 hidden sm:flex"
             >
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg className="w-5 h-5 cursor-pointer" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M9 5l7 7-7 7" />
               </svg>
             </button>

@@ -1,12 +1,15 @@
 import uuid
 import shutil
 import os
-from fastapi import APIRouter, UploadFile, File, HTTPException, status
+from fastapi import APIRouter, Depends, UploadFile, File, HTTPException, status
+
+from app.api.deps import get_current_admin
+from app.models.user import User
 
 router = APIRouter()
 
 @router.post("/image", status_code=status.HTTP_201_CREATED)
-async def upload_image(file: UploadFile = File(...), folder: str = "slides"):
+async def upload_image(file: UploadFile = File(...), folder: str = "slides", current_admin: User = Depends(get_current_admin)):
     if file.content_type not in ["image/jpeg", "image/png", "image/webp"]:
         raise HTTPException(status_code=400, detail="Только JPEG, PNG и WEBP")
 

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { Plus, Trash2, Search, RefreshCw, BookOpen, Edit2, FileText, AlertTriangle, ChevronLeft, ChevronRight } from 'lucide-react';
-import { adminApi, getLocalizedText } from '@/services/admin';
+import { adminApi, getLocalizedText, BookPayload } from '@/services/admin';
 import { Book } from '@/types/book';
 import { Category } from '@/types/category';
 import { HeroSlide } from '@/types/admin';
@@ -77,19 +77,16 @@ export default function BooksPage() {
   const [search, setSearch] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [currentPage, setCurrentPage] = useState(1);
-  const [totalBooksCount, setTotalBooksCount] = useState(0);
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingBook, setEditingBook] = useState<Book | null>(null);
 
-  // Состояния для удаления книги и модального окна
   const [deleteCandidateBook, setDeleteCandidateBook] = useState<Book | null>(null);
   const [isAttachedToHero, setIsAttachedToHero] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
 
-  const debouncedSearch = useDebounce(search, 1000);
+  const debouncedSearch = useDebounce(search, 500);
 
-  // Загружаем категории и hero-слайды при первом рендере
   useEffect(() => {
     const fetchInitialData = async () => {
       try {
@@ -106,17 +103,15 @@ export default function BooksPage() {
     fetchInitialData();
   }, []);
 
-  // При изменении поиска или категории сбрасываем текущую страницу на 1-ю
   useEffect(() => {
     setCurrentPage(1);
   }, [debouncedSearch, selectedCategory]);
 
-  // Функция загрузки книг с API
   const fetchBooks = async () => {
     setLoading(true);
     try {
       const params: Record<string, any> = {
-        limit: 100, // Запрашиваем с запасом для точной пагинации на фронтенде/бэкенде
+        limit: 200,
       };
 
       if (debouncedSearch.trim()) {
@@ -124,17 +119,26 @@ export default function BooksPage() {
       }
 
       if (selectedCategory !== 'all') {
-        params.category_id = Number(selectedCategory) || selectedCategory;
+        params.category_id = selectedCategory;
       }
 
-      const booksData = await adminApi.getBooks(params);
-      const res = booksData || [];
-      setBooks(res);
-      setTotalBooksCount(res.length);
+      const response = await adminApi.getBooks(params);
+
+      let list: Book[] = [];
+      const res = response as any;
+
+      if (Array.isArray(res)) {
+        list = res;
+      } else if (res && Array.isArray(res.items)) {
+        list = res.items;
+      } else if (res && Array.isArray(res.books)) {
+        list = res.books;
+      }
+
+      setBooks(list);
     } catch (err) {
       console.error('Ошибка при загрузке книг:', err);
       setBooks([]);
-      setTotalBooksCount(0);
     } finally {
       setLoading(false);
     }
@@ -144,20 +148,22 @@ export default function BooksPage() {
     fetchBooks();
   }, [debouncedSearch, selectedCategory]);
 
-  // Обработка клика по кнопке удаления
   const handleOpenDeleteModal = (book: Book) => {
-    const isLinked = heroSlides.some((slide) =>
-      slide.books?.some((item: any) => {
-        const bookId = item.book_id || item.book?.id || item.id;
-        return bookId === book.id;
-      })
-    );
+    const isLinked = heroSlides.some((slide: any) => {
+      if (slide.book_id === book.id || slide.book?.id === book.id) return true;
+      if (Array.isArray(slide.books)) {
+        return slide.books.some((item: any) => {
+          const bId = item.book_id || item.book?.id || item.id;
+          return bId === book.id;
+        });
+      }
+      return false;
+    });
 
     setIsAttachedToHero(isLinked);
     setDeleteCandidateBook(book);
   };
 
-  // Подтверждение и отправка запроса на удаление
   const confirmDeleteBook = async () => {
     if (!deleteCandidateBook) return;
 
@@ -168,8 +174,7 @@ export default function BooksPage() {
       setDeleteCandidateBook(null);
     } catch (err: any) {
       console.error('Ошибка удаления книги:', err);
-      const serverMessage = err.response?.data?.detail || err.message;
-      alert(serverMessage || text.deleteError);
+      alert(err.message || text.deleteError);
     } finally {
       setIsDeleting(false);
     }
@@ -185,7 +190,6 @@ export default function BooksPage() {
     setIsModalOpen(true);
   };
 
-  // Фильтрация книг
   const filteredBooks = books.filter((book) => {
     const titleText = getLocalizedText(book.title, lang).toLowerCase();
     const authorText = getLocalizedText(book.author, lang).toLowerCase();
@@ -197,17 +201,15 @@ export default function BooksPage() {
     const matchesCategory =
       selectedCategory === 'all' ||
       book.category_id?.toString() === selectedCategory ||
-      book.category?.slug === selectedCategory;
+      book.category?.id?.toString() === selectedCategory;
 
     return matchesSearch && matchesCategory;
   });
 
-  // Расчёт страниц пагинации
   const totalPages = Math.ceil(filteredBooks.length / PAGE_SIZE) || 1;
   const startIndex = (currentPage - 1) * PAGE_SIZE;
   const currentBooks = filteredBooks.slice(startIndex, startIndex + PAGE_SIZE);
 
-  // Вспомогательная функция для генерации номеров страниц с многоточием (максимум 5 видимых)
   const getPaginationRange = () => {
     const delta = 1;
     const range: (number | string)[] = [];
@@ -240,7 +242,6 @@ export default function BooksPage() {
 
   return (
     <div className="space-y-6">
-      {/* Шапка */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-slate-900 tracking-tight">{text.title}</h1>
@@ -250,13 +251,13 @@ export default function BooksPage() {
           <button
             onClick={fetchBooks}
             disabled={loading}
-            className="inline-flex items-center gap-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-sm font-medium px-3 py-2 rounded-lg transition-colors shadow-sm disabled:opacity-50"
+            className="inline-flex cursor-pointer items-center gap-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-sm font-medium px-3 py-2 rounded-lg transition-colors shadow-sm disabled:opacity-50"
           >
-            <RefreshCw size={16} className={loading ? 'animate-spin' : ''} />
+            <RefreshCw size={16} className={loading ? 'animate-spin cursor-pointer' : ''} />
           </button>
           <button
             onClick={handleOpenAdd}
-            className="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors shadow-sm"
+            className="inline-flex cursor-pointer items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors shadow-sm"
           >
             <Plus size={16} />
             {text.addBtn}
@@ -264,7 +265,6 @@ export default function BooksPage() {
         </div>
       </div>
 
-      {/* Фильтры */}
       <div className="bg-white p-4 rounded-xl border border-slate-200/80 shadow-sm flex flex-col sm:flex-row items-center gap-3">
         <div className="relative flex-1 w-full">
           <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
@@ -279,18 +279,17 @@ export default function BooksPage() {
         <select
           value={selectedCategory}
           onChange={(e) => setSelectedCategory(e.target.value)}
-          className="w-full sm:w-56 px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 text-slate-800 bg-white"
+          className="w-full cursor-pointer sm:w-56 px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 text-slate-800 bg-white"
         >
           <option value="all">{text.allCategories}</option>
           {categories.map((cat) => (
-            <option key={cat.id} value={cat.id}>
+            <option key={cat.id} className="cursor-pointer" value={cat.id}>
               {getLocalizedText(cat.name, lang)}
             </option>
           ))}
         </select>
       </div>
 
-      {/* Таблица */}
       <div className="bg-white rounded-xl border border-slate-200/80 shadow-sm overflow-hidden flex flex-col">
         {loading ? (
           <div className="p-8 space-y-3">
@@ -347,7 +346,7 @@ export default function BooksPage() {
                         </span>
                       </td>
                       <td className="py-4 px-6 text-xs font-mono text-slate-500">
-                        {book.page_count || '—'}
+                        {(book as any).pages_count || book.page_count || '—'}
                       </td>
                       <td className="py-4 px-6">
                         {book.file_url ? (
@@ -362,13 +361,13 @@ export default function BooksPage() {
                         <div className="flex items-center justify-end gap-1">
                           <button
                             onClick={() => handleOpenEdit(book)}
-                            className="text-slate-400 hover:text-blue-600 p-1.5 rounded-lg hover:bg-blue-50 transition-colors"
+                            className="text-slate-400 cursor-pointer hover:text-blue-600 p-1.5 rounded-lg hover:bg-blue-50 transition-colors"
                           >
                             <Edit2 size={16} />
                           </button>
                           <button
                             onClick={() => handleOpenDeleteModal(book)}
-                            className="text-slate-400 hover:text-red-600 p-1.5 rounded-lg hover:bg-red-50 transition-colors"
+                            className="text-slate-400 cursor-pointer hover:text-red-600 p-1.5 rounded-lg hover:bg-red-50 transition-colors"
                           >
                             <Trash2 size={16} />
                           </button>
@@ -380,7 +379,6 @@ export default function BooksPage() {
               </table>
             </div>
 
-            {/* Блок Пагинации (Отображается, если элементов больше 10) */}
             {filteredBooks.length > PAGE_SIZE && (
               <div className="px-6 py-4 border-t border-slate-100 bg-slate-50/50 flex flex-col sm:flex-row items-center justify-between gap-4">
                 <div className="text-xs text-slate-500 font-medium">
@@ -392,17 +390,15 @@ export default function BooksPage() {
                 </div>
 
                 <div className="flex items-center gap-1.5">
-                  {/* Кнопка "Назад" */}
                   <button
                     onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}
                     disabled={currentPage === 1}
-                    className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-slate-600 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 hover:text-slate-900 disabled:opacity-40 disabled:hover:bg-white transition-colors shadow-sm"
+                    className="inline-flex cursor-pointer items-center gap-1 px-3 py-1.5 text-xs font-medium text-slate-600 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 hover:text-slate-900 disabled:opacity-40 disabled:hover:bg-white transition-colors shadow-sm"
                   >
                     <ChevronLeft size={14} />
                     <span>{pagT.prev}</span>
                   </button>
 
-                  {/* Кнопки Номеров Страниц */}
                   <div className="flex items-center gap-1 px-1">
                     {getPaginationRange().map((page, idx) => {
                       if (page === '...') {
@@ -418,7 +414,7 @@ export default function BooksPage() {
                         <button
                           key={`page-${page}`}
                           onClick={() => setCurrentPage(Number(page))}
-                          className={`w-8 h-8 flex items-center justify-center rounded-lg text-xs font-semibold transition-all ${
+                          className={`w-8 h-8 flex cursor-pointer items-center justify-center rounded-lg text-xs font-semibold transition-all ${
                             isCurrent
                               ? 'bg-blue-600 text-white shadow-sm'
                               : 'text-slate-600 bg-white border border-slate-200 hover:bg-slate-50 hover:text-slate-900'
@@ -430,11 +426,10 @@ export default function BooksPage() {
                     })}
                   </div>
 
-                  {/* Кнопка "Вперед" */}
                   <button
                     onClick={() => setCurrentPage((prev) => Math.min(prev + 1, totalPages))}
                     disabled={currentPage === totalPages}
-                    className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-slate-600 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 hover:text-slate-900 disabled:opacity-40 disabled:hover:bg-white transition-colors shadow-sm"
+                    className="inline-flex cursor-pointer items-center gap-1 px-3 py-1.5 text-xs font-medium text-slate-600 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 hover:text-slate-900 disabled:opacity-40 disabled:hover:bg-white transition-colors shadow-sm"
                   >
                     <span>{pagT.next}</span>
                     <ChevronRight size={14} />
@@ -446,11 +441,10 @@ export default function BooksPage() {
         )}
       </div>
 
-      {/* Модальное окно редактирования/создания книги */}
       <BookModal
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
-        onSubmit={async (data) => {
+        onSubmit={async (data: BookPayload) => {
           if (editingBook) {
             await adminApi.updateBook(editingBook.id, data);
           } else {
@@ -463,7 +457,6 @@ export default function BooksPage() {
         initialData={editingBook}
       />
 
-      {/* Модальное окно подтверждения или запрета удаления */}
       {deleteCandidateBook !== null && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
           <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-100 text-center space-y-4">
@@ -487,7 +480,7 @@ export default function BooksPage() {
                 <button
                   type="button"
                   onClick={() => setDeleteCandidateBook(null)}
-                  className="px-5 py-2 text-sm font-medium text-white bg-slate-800 hover:bg-slate-900 rounded-xl transition-colors min-w-[100px]"
+                  className="px-5 py-2 text-sm cursor-pointer font-medium text-white bg-slate-800 hover:bg-slate-900 rounded-xl transition-colors min-w-[100px]"
                 >
                   {deleteT.closeBtn}
                 </button>
@@ -497,7 +490,7 @@ export default function BooksPage() {
                     type="button"
                     onClick={() => setDeleteCandidateBook(null)}
                     disabled={isDeleting}
-                    className="px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition-colors min-w-[100px]"
+                    className="px-4 py-2 text-sm cursor-pointer font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition-colors min-w-[100px]"
                   >
                     {deleteT.cancelBtn}
                   </button>
@@ -505,7 +498,7 @@ export default function BooksPage() {
                     type="button"
                     onClick={confirmDeleteBook}
                     disabled={isDeleting}
-                    className="px-4 py-2 text-sm font-medium text-white bg-red-600 hover:bg-red-700 rounded-xl transition-colors shadow-sm min-w-[100px] flex items-center justify-center gap-2"
+                    className="px-4 py-2 text-sm cursor-pointer font-medium text-white bg-red-600 hover:bg-red-700 rounded-xl transition-colors shadow-sm min-w-[100px] flex items-center justify-center gap-2"
                   >
                     {isDeleting ? (
                       <RefreshCw size={16} className="animate-spin" />

@@ -14,7 +14,8 @@ export default function PopularBooks() {
   useEffect(() => {
     async function fetchPopularBooks() {
       try {
-        const res = await fetch('http://localhost:8000/api/v1/books/?limit=10&popular=true');
+        const baseUrl = process.env.NEXT_PUBLIC_API_URL || '/api/v1';
+        const res = await fetch(`${baseUrl}/books/?limit=10&popular=true`);
         if (!res.ok) {
           setBooks([]);
           return;
@@ -22,7 +23,6 @@ export default function PopularBooks() {
         const data = await res.json();
         setBooks(Array.isArray(data) ? data : data.items || []);
       } catch (err) {
-        console.error('Error loading popular books:', err);
         setBooks([]);
       } finally {
         setLoading(false);

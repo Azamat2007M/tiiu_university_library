@@ -29,7 +29,6 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-# Перехват любых необработанных исключений для сохранения CORS-заголовков
 @app.exception_handler(Exception)
 async def custom_global_exception_handler(request: Request, exc: Exception):
     return JSONResponse(
@@ -41,7 +40,6 @@ async def custom_global_exception_handler(request: Request, exc: Exception):
         },
     )
 
-# Подключение CORS Middleware
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[

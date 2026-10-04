@@ -15,7 +15,6 @@ export default function DashboardLayout({
         </div>
       </main>
       
-      {/* Провайдер тостов подключается здесь */}
       <Toaster position="top-right" richColors closeButton />
     </div>
   );

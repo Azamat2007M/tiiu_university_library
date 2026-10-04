@@ -16,10 +16,8 @@ export default function Navbar() {
   const { lang, setLang, t } = useLanguage();
   const [isLangOpen, setIsLangOpen] = useState(false);
   const [isMobileSearchOpen, setIsMobileSearchOpen] = useState(false);
-
   const dropdownRef = useRef<HTMLDivElement>(null);
 
-  // Закрытие выпадающего списка языков при клике снаружи
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
       if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
@@ -58,7 +56,6 @@ export default function Navbar() {
           </div>
         ) : null}
 
-        {/* ----------------- 1. ЛОГОТИП ----------------- */}
         <Link href="/" className="flex items-center group shrink-0">
           <div className="w-11 h-11 sm:w-15 sm:h-15 rounded-xl sm:rounded-2xl overflow-hidden p-0.5 group-hover:scale-105 transition-all duration-300 flex items-center justify-center">
             <img
@@ -72,7 +69,6 @@ export default function Navbar() {
           </div>
         </Link>
 
-        {/* ----------------- 2. ПОИСК ДЛЯ ДЕСКТОПА ----------------- */}
         <div className="hidden md:block flex-1 max-w-2xl">
           <SearchInput
             placeholder={t.search?.placeholder || t.navbar?.searchPlaceholder}
@@ -80,10 +76,8 @@ export default function Navbar() {
           />
         </div>
 
-        {/* ----------------- 3. КНОПКИ СПРАВА (ПОИСК МОБИЛЬНЫЙ + ЯЗЫК) ----------------- */}
         <div className="flex items-center gap-2.5 shrink-0">
           
-          {/* Иконка поиска (видима только на мобильных < md) */}
           <button
             onClick={() => setIsMobileSearchOpen(true)}
             className="md:hidden w-11 h-11 sm:w-12 sm:h-12 flex items-center justify-center rounded-2xl bg-white border border-[#FFF3E0] text-[#0f172b] hover:bg-[#FFF3E0] active:scale-95 transition-all shadow-2xs"
@@ -92,11 +86,10 @@ export default function Navbar() {
             <Search className="w-5 h-5" />
           </button>
 
-          {/* Переключатель языка (Увеличенный рост и отступы) */}
           <div className="relative" ref={dropdownRef}>
             <button
               onClick={() => setIsLangOpen(!isLangOpen)}
-              className={`h-11 sm:h-13 flex items-center gap-2 px-3.5 sm:px-5 rounded-2xl border text-xs sm:text-sm font-bold transition-all duration-200 ${
+              className={`h-11 sm:h-13 flex items-center cursor-pointer gap-2 px-3.5 sm:px-5 rounded-2xl border text-xs sm:text-sm font-bold transition-all duration-200 ${
                 isLangOpen
                   ? 'bg-[#FFF3E0] border-slate-300 text-[#0f172b]'
                   : 'bg-white border-[#FFF3E0] text-[#0f172b] hover:bg-slate-50/80 shadow-2xs'
@@ -114,7 +107,6 @@ export default function Navbar() {
               />
             </button>
 
-            {/* Выпадающий список языков */}
             {isLangOpen && (
               <div className="absolute right-0 mt-2.5 w-40 sm:w-44 bg-white border border-[#FFF3E0] rounded-2xl shadow-xl py-2 z-50 animate-in fade-in slide-in-from-top-1 duration-150">
                 {LANGUAGES.map((l) => {
@@ -126,7 +118,7 @@ export default function Navbar() {
                         setLang(l.code as 'uz' | 'ru' | 'en');
                         setIsLangOpen(false);
                       }}
-                      className={`w-full text-left px-4 py-2.5 text-xs sm:text-sm transition-all flex items-center justify-between ${
+                      className={`w-full cursor-pointer text-left px-4 py-2.5 text-xs sm:text-sm transition-all flex items-center justify-between ${
                         isActive
                           ? 'bg-[#FFF3E0] text-[#0f172b] font-extrabold'
                           : 'bg-white text-slate-600 hover:bg-slate-50 hover:text-[#0f172b] font-medium'

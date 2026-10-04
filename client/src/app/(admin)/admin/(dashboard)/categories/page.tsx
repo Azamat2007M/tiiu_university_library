@@ -6,27 +6,20 @@ import { adminApi, getLocalizedText } from '@/services/admin';
 import { Category } from '@/types/category';
 import { CategoryModal } from '@/components/admin/CategoryModal';
 import { useLanguage } from '@/context/LanguageContext';
-import { useDebounce } from '@/hooks/useDebounce'; // Импортируем хук
+import { useDebounce } from '@/hooks/useDebounce';
 
 export default function CategoriesPage() {
   const { lang, t } = useLanguage();
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
-  
-  // Применяем useDebounce с задержкой 400 мс (можно указать любое значение, например 500)
   const debouncedSearch = useDebounce(search, 400);
-
-  // Состояния для модалки создания/редактирования
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState<Category | null>(null);
-
-  // Состояния для удаления
   const [deletingId, setDeletingId] = useState<number | null>(null);
   const [categoryToDelete, setCategoryToDelete] = useState<Category | null>(null);
   const [deleteModalState, setDeleteModalState] = useState<'none' | 'confirm' | 'error'>('none');
   const [isDeleting, setIsDeleting] = useState(false);
-
   const text = t.adminCategories;
 
   const loadCategories = async () => {
@@ -98,7 +91,6 @@ export default function CategoriesPage() {
     }
   };
 
-  // Фильтрация теперь использует debouncedSearch вместо search
   const filteredCategories = categories.filter((cat) => {
     const nameText = getLocalizedText(cat.name, lang).toLowerCase();
     const slugText = (cat.slug || '').toLowerCase();
@@ -117,13 +109,13 @@ export default function CategoriesPage() {
           <button
             onClick={loadCategories}
             disabled={loading}
-            className="inline-flex items-center gap-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-sm font-medium px-3 py-2 rounded-lg transition-colors shadow-sm disabled:opacity-50"
+            className="inline-flex cursor-pointer items-center gap-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-sm font-medium px-3 py-2 rounded-lg transition-colors shadow-sm disabled:opacity-50"
           >
             <RefreshCw size={16} className={loading ? 'animate-spin' : ''} />
           </button>
           <button
             onClick={handleOpenCreateModal}
-            className="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors shadow-sm"
+            className="inline-flex cursor-pointer items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors shadow-sm"
           >
             <Plus size={16} />
             {text.addBtn}
@@ -182,14 +174,14 @@ export default function CategoriesPage() {
                     <div className="flex items-center justify-end gap-1">
                       <button
                         onClick={() => handleOpenEditModal(category)}
-                        className="text-slate-400 hover:text-blue-600 p-1.5 rounded-lg hover:bg-blue-50 transition-colors"
+                        className="text-slate-400 cursor-pointer hover:text-blue-600 p-1.5 rounded-lg hover:bg-blue-50 transition-colors"
                       >
                         <Edit2 size={16} />
                       </button>
                       <button
                         onClick={() => openDeleteModal(category)}
                         disabled={deletingId === category.id}
-                        className="text-slate-400 hover:text-red-600 p-1.5 rounded-lg hover:bg-red-50 transition-colors disabled:opacity-50"
+                        className="text-slate-400 cursor-pointer hover:text-red-600 p-1.5 rounded-lg hover:bg-red-50 transition-colors disabled:opacity-50"
                       >
                         <Trash2 size={16} />
                       </button>
@@ -214,7 +206,7 @@ export default function CategoriesPage() {
           <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl relative animate-in fade-in zoom-in-95 duration-150">
             <button
               onClick={closeDeleteModal}
-              className="absolute top-4 right-4 text-slate-400 hover:text-slate-600 p-1 rounded-lg hover:bg-slate-100 transition-colors"
+              className="absolute cursor-pointer top-4 right-4 text-slate-400 hover:text-slate-600 p-1 rounded-lg hover:bg-slate-100 transition-colors"
             >
               <X size={18} />
             </button>
@@ -231,7 +223,7 @@ export default function CategoriesPage() {
                 <div className="pt-2">
                   <button
                     onClick={closeDeleteModal}
-                    className="w-full bg-slate-900 hover:bg-slate-800 text-white font-medium py-2 px-4 rounded-xl text-sm transition-colors"
+                    className="w-full cursor-pointer bg-slate-900 hover:bg-slate-800 text-white font-medium py-2 px-4 rounded-xl text-sm transition-colors"
                   >
                     {text.ok}
                   </button>
@@ -250,14 +242,14 @@ export default function CategoriesPage() {
                   <button
                     onClick={closeDeleteModal}
                     disabled={isDeleting}
-                    className="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium py-2 px-4 rounded-xl text-sm transition-colors disabled:opacity-50"
+                    className="flex-1 cursor-pointer bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium py-2 px-4 rounded-xl text-sm transition-colors disabled:opacity-50"
                   >
                     {text.cancel}
                   </button>
                   <button
                     onClick={confirmDelete}
                     disabled={isDeleting}
-                    className="flex-1 bg-red-600 hover:bg-red-700 text-white font-medium py-2 px-4 rounded-xl text-sm transition-colors disabled:opacity-50"
+                    className="flex-1 cursor-pointer bg-red-600 hover:bg-red-700 text-white font-medium py-2 px-4 rounded-xl text-sm transition-colors disabled:opacity-50"
                   >
                     {isDeleting ? text.modal.saving : text.confirm}
                   </button>

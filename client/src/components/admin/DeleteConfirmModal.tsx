@@ -1,4 +1,3 @@
-// components/admin/DeleteConfirmModal.tsx
 'use client';
 
 import { AlertTriangle, Loader2 } from 'lucide-react';

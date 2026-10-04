@@ -10,7 +10,6 @@ export async function GET(req: NextRequest) {
   }
 
   try {
-    // Серверный запрос к R2 (Node.js не ограничивается CORS-политикой браузера)
     const response = await fetch(fileUrl);
     if (!response.ok) {
       return NextResponse.json({ error: 'Не удалось получить файл' }, { status: 500 });
@@ -19,7 +18,6 @@ export async function GET(req: NextRequest) {
     const blob = await response.blob();
     const headers = new Headers();
 
-    // Заголовки, принудительно заставляющие браузер СКАЧАТЬ файл, а не открывать его
     const encodedFilename = encodeURIComponent(fileName);
     headers.set('Content-Disposition', `attachment; filename="${encodedFilename}"; filename*=UTF-8''${encodedFilename}`);
     headers.set('Content-Type', response.headers.get('content-type') || 'application/pdf');

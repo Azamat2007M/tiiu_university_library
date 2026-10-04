@@ -10,16 +10,11 @@ import { useLanguage } from '@/context/LanguageContext';
 export default function AdminsPage() {
   const { t } = useLanguage();
   const adminsText = t.adminAdmins;
-
   const [admins, setAdmins] = useState<AdminUser[]>([]);
   const [loading, setLoading] = useState(true);
   const [currentAdminId, setCurrentAdminId] = useState<number | null>(null);
-
-  // Модалка создания/редактирования
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingAdmin, setEditingAdmin] = useState<AdminUser | null>(null);
-
-  // Модалка удаления
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [adminToDelete, setAdminToDelete] = useState<AdminUser | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -73,7 +68,6 @@ export default function AdminsPage() {
 
   return (
     <div className="space-y-8">
-      {/* Шапка */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-slate-900 tracking-tight">{adminsText.title}</h1>
@@ -83,10 +77,10 @@ export default function AdminsPage() {
           <button
             onClick={fetchAdmins}
             disabled={loading}
-            className="inline-flex items-center gap-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-sm font-medium px-3 py-2 rounded-lg transition-colors shadow-sm disabled:opacity-50"
+            className="inline-flex items-center cursor-pointer gap-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-sm font-medium px-3 py-2 rounded-lg transition-colors shadow-sm disabled:opacity-50"
             title="Refresh"
           >
-            <RefreshCw size={16} className={loading ? 'animate-spin' : ''} />
+            <RefreshCw size={16} className={loading ? 'animate-spin cursor-pointer' : ''} />
           </button>
           <button
             onClick={openCreateModal}
@@ -98,7 +92,6 @@ export default function AdminsPage() {
         </div>
       </div>
 
-      {/* Таблица */}
       <div className="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
         <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
           <h2 className="font-semibold text-slate-800 text-base">{adminsText.title}</h2>
@@ -205,7 +198,6 @@ export default function AdminsPage() {
         )}
       </div>
 
-      {/* Модалки */}
       <AdminModal
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}

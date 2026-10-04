@@ -24,26 +24,20 @@ export const SearchInput: React.FC<SearchInputProps> = ({
 }) => {
   const router = useRouter();
   const { t, lang } = useLanguage();
-
   const [query, setQuery] = useState('');
   const [books, setBooks] = useState<Book[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
-
   const containerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-
-  // Дебаунс задержка 400 мс
   const debouncedQuery = useDebounce(query, 400);
 
-  // Автофокус при запуске (для мобильного поиска)
   useEffect(() => {
     if (autoFocus && inputRef.current) {
       inputRef.current.focus();
     }
   }, [autoFocus]);
 
-  // Функция безошибочного получения локализованной строки книги/автора
   const getLocalized = (textObj?: LocalizedString | string | null): string => {
     if (!textObj) return '';
     if (typeof textObj === 'string') return textObj;
@@ -52,12 +46,10 @@ export const SearchInput: React.FC<SearchInputProps> = ({
     return obj[lang] || obj['ru'] || obj['uz'] || obj['en'] || Object.values(obj)[0] || '';
   };
 
-  // Эффект выполнения поиска
   useEffect(() => {
     const fetchSearchResults = async () => {
       const trimmed = debouncedQuery.trim();
 
-      // Поиск активируется строго от 3 символов
       if (trimmed.length < 3) {
         setBooks([]);
         setIsOpen(false);
@@ -72,7 +64,7 @@ export const SearchInput: React.FC<SearchInputProps> = ({
           limit: 5,
         });
 
-        setBooks(data.slice(0, 5)); // Не более 5 результатов
+        setBooks(data.slice(0, 5));
         setIsOpen(true);
       } catch (error) {
         console.error('Ошибка при поиске книг:', error);
@@ -85,7 +77,6 @@ export const SearchInput: React.FC<SearchInputProps> = ({
     fetchSearchResults();
   }, [debouncedQuery]);
 
-  // Закрытие выпадающего меню при клике снаружи
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
@@ -114,7 +105,6 @@ export const SearchInput: React.FC<SearchInputProps> = ({
 
   return (
     <div ref={containerRef} className={`relative w-full ${className}`}>
-      {/* Увеличенное и удобное поле ввода */}
       <div className="relative flex items-center group">
         <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400 group-focus-within:text-[#0f172b] transition-colors pointer-events-none" />
 
@@ -137,7 +127,6 @@ export const SearchInput: React.FC<SearchInputProps> = ({
           className="w-full h-12 sm:h-13 pl-12 pr-11 py-3 bg-white hover:bg-slate-50/90 border border-[#FFF3E0] rounded-2xl text-sm sm:text-base font-medium text-[#0f172b] placeholder-slate-400 focus:outline-none focus:bg-white focus:border-slate-300 focus:ring-4 focus:ring-slate-100 transition-all duration-200 shadow-2xs"
         />
 
-        {/* Кнопка очистки или индикатор загрузки */}
         <div className="absolute right-3.5 top-1/2 -translate-y-1/2 flex items-center">
           {isLoading ? (
             <Loader2 className="w-5 h-5 text-slate-500 animate-spin" />
@@ -153,7 +142,6 @@ export const SearchInput: React.FC<SearchInputProps> = ({
         </div>
       </div>
 
-      {/* Выпадающий список результатов */}
       {isOpen && (
         <div className="absolute left-0 right-0 top-full mt-2.5 bg-white rounded-2xl shadow-xl border border-[#FFF3E0] overflow-hidden z-50 divide-y divide-slate-100 animate-in fade-in slide-in-from-top-2 duration-200">
           {books.length > 0 ? (
@@ -176,7 +164,6 @@ export const SearchInput: React.FC<SearchInputProps> = ({
                     onClick={() => handleSelectBook(book.id)}
                     className="flex items-center gap-3.5 p-3.5 hover:bg-[#FFF3E0]/40 cursor-pointer transition-colors group"
                   >
-                    {/* Обложка */}
                     <div className="w-10 h-14 bg-slate-100 rounded-lg overflow-hidden flex-shrink-0 border border-slate-200 flex items-center justify-center">
                       {book.cover_url ? (
                         <img
@@ -189,7 +176,6 @@ export const SearchInput: React.FC<SearchInputProps> = ({
                       )}
                     </div>
 
-                    {/* Данные книги */}
                     <div className="flex-1 min-w-0">
                       <h4 className="text-xs sm:text-sm font-semibold text-[#0f172b] truncate group-hover:text-blue-600 transition-colors">
                         {title}

@@ -67,7 +67,6 @@ export default function Sidebar() {
       }`}
     >
       <div>
-        {/* Шапка Сайдбара */}
         <div className="h-16 flex items-center justify-between px-4 border-b border-slate-800">
           {!isCollapsed && (
             <div className="flex items-center gap-2.5 overflow-hidden transition-all duration-300">
@@ -87,10 +86,9 @@ export default function Sidebar() {
             </div>
           )}
 
-          {/* Кнопка сворачивания / разворачивания */}
           <button
             onClick={() => setIsCollapsed(!isCollapsed)}
-            className={`p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors ${
+            className={`p-1.5 rounded-lg text-slate-400 cursor-pointer hover:text-white hover:bg-slate-800 transition-colors ${
               isCollapsed ? 'mx-auto mt-2' : ''
             }`}
             title={isCollapsed ? 'Развернуть панель' : 'Свернуть панель'}
@@ -99,31 +97,30 @@ export default function Sidebar() {
           </button>
         </div>
 
-        {/* Переключатель языка */}
         <div className="p-3 border-b border-slate-800/60">
           <div className="relative" ref={langRef}>
             <button
               onClick={() => setIsLangOpen(!isLangOpen)}
-              className={`w-full flex items-center ${
+              className={`w-full cursor-pointer flex items-center ${
                 isCollapsed ? 'justify-center' : 'justify-between px-3'
               } py-2 rounded-lg bg-slate-800/80 hover:bg-slate-800 border border-slate-700/60 text-xs font-medium text-slate-200 transition-colors`}
               title={selectedLanguage.name}
             >
               <div className="flex items-center gap-2">
                 <Globe size={16} className="text-slate-400 shrink-0" />
-                {!isCollapsed && <span className="truncate">{selectedLanguage.name}</span>}
+                {!isCollapsed && <span className="truncate cursor-pointer">{selectedLanguage.name}</span>}
               </div>
               {!isCollapsed && (
                 <ChevronDown
                   size={14}
-                  className={`text-slate-400 transition-transform ${isLangOpen ? 'rotate-180' : ''}`}
+                  className={`text-slate-400 cursor-pointer transition-transform ${isLangOpen ? 'rotate-180' : ''}`}
                 />
               )}
             </button>
 
             {isLangOpen && (
               <div
-                className={`absolute ${
+                className={`absolute cursor-pointer ${
                   isCollapsed ? 'left-full ml-2 top-0 w-32' : 'left-0 right-0 mt-1.5'
                 } bg-slate-800 border border-slate-700 rounded-lg shadow-xl py-1 z-50`}
               >
@@ -134,7 +131,7 @@ export default function Sidebar() {
                       setLang(l.code as 'uz' | 'ru' | 'en');
                       setIsLangOpen(false);
                     }}
-                    className={`w-full text-left px-3 py-1.5 text-xs transition-colors ${
+                    className={`w-full cursor-pointer text-left px-3 py-1.5 text-xs transition-colors ${
                       lang === l.code
                         ? 'bg-blue-600 text-white font-semibold'
                         : 'text-slate-300 hover:bg-slate-700'
@@ -148,7 +145,6 @@ export default function Sidebar() {
           </div>
         </div>
 
-        {/* Навигационное меню */}
         <nav className="p-3 space-y-1">
           {!isCollapsed && (
             <div className="px-3 py-2 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
@@ -180,9 +176,7 @@ export default function Sidebar() {
         </nav>
       </div>
 
-      {/* Нижний блок: Переход на сайт и Выход */}
       <div className="p-3 border-t border-slate-800 space-y-1">
-        {/* Кнопка «На сайт» */}
         <Link
           href="/"
           title={isCollapsed ? (t.sidebar as any).publicSite || 'На сайт' : undefined}
@@ -194,7 +188,6 @@ export default function Sidebar() {
           {!isCollapsed && <span className="truncate">{(t.sidebar as any).publicSite || 'На сайт'}</span>}
         </Link>
 
-        {/* Кнопка «Выйти» */}
         <button
           onClick={handleLogout}
           title={isCollapsed ? t.sidebar.logout : undefined}

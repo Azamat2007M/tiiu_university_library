@@ -2,11 +2,10 @@ from typing import List
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
-
 from app.api.deps import get_db, get_current_admin
 from app.core.security import get_password_hash
 from app.models.user import User, UserRole
-from app.schemas.user import UserCreate, UserResponse, UserUpdate # <--- Импорт UserUpdate
+from app.schemas.user import UserCreate, UserResponse, UserUpdate
 
 router = APIRouter()
 
@@ -15,7 +14,6 @@ async def get_admins(
     db: AsyncSession = Depends(get_db),
     current_admin: User = Depends(get_current_admin)
 ):
-    """Получить список всех администраторов"""
     query = select(User).where(User.role == UserRole.ADMIN)
     result = await db.execute(query)
     return result.scalars().all()
@@ -26,7 +24,6 @@ async def create_admin(
     db: AsyncSession = Depends(get_db),
     current_admin: User = Depends(get_current_admin)
 ):
-    """Создать нового администратора"""
     query = select(User).where(User.email == user_in.email)
     result = await db.execute(query)
     if result.scalar_one_or_none():
@@ -54,7 +51,6 @@ async def update_admin(
     db: AsyncSession = Depends(get_db),
     current_admin: User = Depends(get_current_admin)
 ):
-    """Обновить данные администратора"""
     query = select(User).where(User.id == user_id, User.role == UserRole.ADMIN)
     result = await db.execute(query)
     user = result.scalar_one_or_none()
@@ -62,7 +58,6 @@ async def update_admin(
     if not user:
         raise HTTPException(status_code=404, detail="Администратор не найден")
 
-    # Проверка уникальности email, если он меняется
     if user_in.email and user_in.email != user.email:
         email_query = select(User).where(User.email == user_in.email)
         email_result = await db.execute(email_query)
@@ -86,8 +81,6 @@ async def delete_admin(
     db: AsyncSession = Depends(get_db),
     current_admin: User = Depends(get_current_admin)
 ):
-    """Удалить администратора"""
-    # Защита от удаления самого себя
     if user_id == current_admin.id:
         raise HTTPException(status_code=400, detail="Нельзя удалить самого себя")
 

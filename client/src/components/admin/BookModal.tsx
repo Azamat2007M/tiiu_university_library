@@ -5,14 +5,30 @@ import { Book } from '../../types/book';
 import { getLocalizedText } from '../../services/admin';
 import { useLanguage } from '../../context/LanguageContext';
 
+interface CategoryItem {
+  id: number | string;
+  name: string | { ru?: string; uz?: string; en?: string };
+}
+
+export interface BookPayload {
+  category_id: number;
+  title: { ru: string; uz: string; en: string };
+  author: { ru: string; uz: string; en: string };
+  description: { ru: string; uz: string; en: string };
+  cover_url: string | null;
+  file_url: string;
+  page_count: number;
+  language: string;
+}
+
 interface BookModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSubmit?: (data: any) => Promise<void>;
+  onSubmit?: (data: BookPayload) => Promise<void>;
   onSuccess?: () => void;
   initialData?: Book | null;
   lang?: 'ru' | 'uz' | 'en';
-  categories: any[];
+  categories: CategoryItem[];
 }
 
 export function BookModal({
@@ -54,33 +70,39 @@ export function BookModal({
   const [uploadingFile, setUploadingFile] = useState(false);
 
   const [loading, setLoading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
 
   useEffect(() => {
-    if (initialData) {
-      const tObj = initialData.title;
-      const aObj = initialData.author;
-      const dObj = initialData.description;
+    if (isOpen) {
+      setErrorMsg('');
+      setActiveLangTab('ru');
 
-      setTitleRu(typeof tObj === 'object' && tObj ? tObj.ru || '' : typeof tObj === 'string' ? tObj : '');
-      setTitleUz(typeof tObj === 'object' && tObj ? tObj.uz || '' : '');
-      setTitleEn(typeof tObj === 'object' && tObj ? tObj.en || '' : '');
+      if (initialData) {
+        const tObj = initialData.title;
+        const aObj = initialData.author;
+        const dObj = initialData.description;
 
-      setAuthorRu(typeof aObj === 'object' && aObj ? aObj.ru || '' : typeof aObj === 'string' ? aObj : '');
-      setAuthorUz(typeof aObj === 'object' && aObj ? aObj.uz || '' : '');
-      setAuthorEn(typeof aObj === 'object' && aObj ? aObj.en || '' : '');
+        setTitleRu(typeof tObj === 'object' && tObj ? tObj.ru || '' : typeof tObj === 'string' ? tObj : '');
+        setTitleUz(typeof tObj === 'object' && tObj ? tObj.uz || '' : '');
+        setTitleEn(typeof tObj === 'object' && tObj ? tObj.en || '' : '');
 
-      setDescRu(typeof dObj === 'object' && dObj ? dObj.ru || '' : typeof dObj === 'string' ? dObj : '');
-      setDescUz(typeof dObj === 'object' && dObj ? dObj.uz || '' : '');
-      setDescEn(typeof dObj === 'object' && dObj ? dObj.en || '' : '');
+        setAuthorRu(typeof aObj === 'object' && aObj ? aObj.ru || '' : typeof aObj === 'string' ? aObj : '');
+        setAuthorUz(typeof aObj === 'object' && aObj ? aObj.uz || '' : '');
+        setAuthorEn(typeof aObj === 'object' && aObj ? aObj.en || '' : '');
 
-      setCategoryId(String(initialData.category_id || initialData.category?.id || ''));
-      setPageCount(initialData.page_count ? String(initialData.page_count) : '0');
-      setLanguage(initialData.language || 'uz');
+        setDescRu(typeof dObj === 'object' && dObj ? dObj.ru || '' : typeof dObj === 'string' ? dObj : '');
+        setDescUz(typeof dObj === 'object' && dObj ? dObj.uz || '' : '');
+        setDescEn(typeof dObj === 'object' && dObj ? dObj.en || '' : '');
 
-      setCoverUrl(initialData.cover_url || '');
-      setFileUrl(initialData.file_url || '');
-    } else {
-      resetForm();
+        setCategoryId(String(initialData.category_id || initialData.category?.id || ''));
+        setPageCount(initialData.page_count ? String(initialData.page_count) : '0');
+        setLanguage(initialData.language || 'uz');
+
+        setCoverUrl(initialData.cover_url || '');
+        setFileUrl(initialData.file_url || '');
+      } else {
+        resetForm();
+      }
     }
   }, [initialData, isOpen]);
 
@@ -93,6 +115,7 @@ export function BookModal({
     setLanguage('uz');
     setCoverUrl('');
     setFileUrl('');
+    setErrorMsg('');
   };
 
   const handleFileUpload = async (
@@ -105,6 +128,7 @@ export function BookModal({
     if (!file) return;
 
     setUploading(true);
+    setErrorMsg('');
     const formData = new FormData();
     formData.append('file', file);
     formData.append('folder', folder);
@@ -119,7 +143,7 @@ export function BookModal({
       if (res.ok && data.url) {
         setUrl(data.url);
       } else {
-        alert(data.error || text.errGeneral);
+        alert(data.error || text.errGeneral || 'Ошибка при загрузке файла');
       }
     } catch (err) {
       alert('Network Error');
@@ -130,10 +154,33 @@ export function BookModal({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setErrorMsg('');
+
+    if (!titleRu.trim()) {
+      setActiveLangTab('ru');
+      setErrorMsg('Укажите название книги на русском языке');
+      return;
+    }
+
+    if (!authorRu.trim()) {
+      setActiveLangTab('ru');
+      setErrorMsg('Укажите автора книги на русском языке');
+      return;
+    }
+
+    if (!categoryId) {
+      setErrorMsg('Выберите категорию');
+      return;
+    }
+
+    if (!fileUrl.trim()) {
+      setErrorMsg('Загрузите файл книги или укажите ссылку на него');
+      return;
+    }
+
     setLoading(true);
 
-    // В FastAPI отправляем объект словаря для мультиязычных полей
-    const payload = {
+    const payload: BookPayload = {
       category_id: Number(categoryId),
       title: { ru: titleRu, uz: titleUz, en: titleEn },
       author: { ru: authorRu, uz: authorUz, en: authorEn },
@@ -154,6 +201,7 @@ export function BookModal({
       onClose();
     } catch (err) {
       console.error(err);
+      setErrorMsg('Ошибка при сохранении книги');
     } finally {
       setLoading(false);
     }
@@ -168,15 +216,20 @@ export function BookModal({
           {initialData ? text.titleEdit : text.titleAdd}
         </h2>
 
+        {errorMsg && (
+          <div className="mb-4 p-3 rounded-lg bg-red-50 border border-red-200 text-red-600 text-sm">
+            {errorMsg}
+          </div>
+        )}
+
         <form onSubmit={handleSubmit} className="space-y-5">
-          {/* Языковые вкладки */}
           <div className="flex border-b border-slate-200 mb-4">
             {(['ru', 'uz', 'en'] as const).map((l) => (
               <button
                 key={l}
                 type="button"
                 onClick={() => setActiveLangTab(l)}
-                className={`px-4 py-2 font-medium text-sm border-b-2 transition-colors ${
+                className={`px-4 py-2 cursor-pointer font-medium text-sm border-b-2 transition-colors ${
                   activeLangTab === l
                     ? 'border-indigo-600 text-indigo-600 font-bold'
                     : 'border-transparent text-slate-500 hover:text-slate-800'
@@ -186,15 +239,12 @@ export function BookModal({
               </button>
             ))}
           </div>
-
-          {/* Вкладка RU */}
           {activeLangTab === 'ru' && (
             <div className="space-y-3">
               <div>
                 <label className="block text-xs font-semibold text-slate-600 mb-1">{text.titleRu} *</label>
                 <input
                   type="text"
-                  required
                   value={titleRu}
                   onChange={(e) => setTitleRu(e.target.value)}
                   className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none text-sm"
@@ -204,7 +254,6 @@ export function BookModal({
                 <label className="block text-xs font-semibold text-slate-600 mb-1">{text.authorRu} *</label>
                 <input
                   type="text"
-                  required
                   value={authorRu}
                   onChange={(e) => setAuthorRu(e.target.value)}
                   className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none text-sm"
@@ -222,29 +271,28 @@ export function BookModal({
             </div>
           )}
 
-          {/* Вкладка UZ */}
           {activeLangTab === 'uz' && (
             <div className="space-y-3">
               <div>
-                <label className="block text-xs font-semibold text-slate-600 mb-1">{text.titleUz}</label>
+                <label className="block cursor-pointer text-xs font-semibold text-slate-600 mb-1">{text.titleUz}</label>
                 <input
                   type="text"
                   value={titleUz}
                   onChange={(e) => setTitleUz(e.target.value)}
-                  className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none text-sm"
+                  className="w-full px-3 cursor-pointer py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none text-sm"
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-600 mb-1">{text.authorUz}</label>
+                <label className="block cursor-pointer text-xs font-semibold text-slate-600 mb-1">{text.authorUz}</label>
                 <input
                   type="text"
                   value={authorUz}
                   onChange={(e) => setAuthorUz(e.target.value)}
-                  className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none text-sm"
+                  className="w-full px-3 cursor-pointer py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none text-sm"
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-600 mb-1">{text.descriptionUz}</label>
+                <label className="block cursor-pointer text-xs font-semibold text-slate-600 mb-1">{text.descriptionUz}</label>
                 <textarea
                   rows={3}
                   value={descUz}
@@ -255,7 +303,6 @@ export function BookModal({
             </div>
           )}
 
-          {/* Вкладка EN */}
           {activeLangTab === 'en' && (
             <div className="space-y-3">
               <div>
@@ -288,15 +335,13 @@ export function BookModal({
             </div>
           )}
 
-          {/* Общие параметры */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-2 border-t">
             <div>
               <label className="block text-xs font-semibold text-slate-600 mb-1">{text.category} *</label>
               <select
-                required
                 value={categoryId}
                 onChange={(e) => setCategoryId(e.target.value)}
-                className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none bg-white text-sm"
+                className="w-full cursor-pointer px-3 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none bg-white text-sm"
               >
                 <option value="">{text.selectCategory}</option>
                 {categories.map((cat) => (
@@ -311,7 +356,7 @@ export function BookModal({
               <select
                 value={language}
                 onChange={(e) => setLanguage(e.target.value)}
-                className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none bg-white text-sm"
+                className="w-full px-3 py-2 cursor-pointer border rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none bg-white text-sm"
               >
                 <option value="uz">O'zbekcha</option>
                 <option value="ru">Русский</option>
@@ -322,6 +367,7 @@ export function BookModal({
               <label className="block text-xs font-semibold text-slate-600 mb-1">{text.pages}</label>
               <input
                 type="number"
+                min="0"
                 value={pageCount}
                 onChange={(e) => setPageCount(e.target.value)}
                 className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none text-sm"
@@ -329,7 +375,6 @@ export function BookModal({
             </div>
           </div>
 
-          {/* Загрузка обложки */}
           <div className="border p-3 rounded-lg bg-slate-50 space-y-2">
             <div className="flex justify-between items-center">
               <label className="text-xs font-bold text-slate-700">{text.coverTitle}</label>
@@ -337,14 +382,14 @@ export function BookModal({
                 <button
                   type="button"
                   onClick={() => setCoverMode('upload')}
-                  className={`px-2 py-1 rounded ${coverMode === 'upload' ? 'bg-indigo-600 text-white' : 'bg-slate-200 text-slate-700'}`}
+                  className={`px-2 py-1 cursor-pointer rounded transition-colors ${coverMode === 'upload' ? 'bg-indigo-600 text-white' : 'bg-slate-200 text-slate-700'}`}
                 >
                   {text.uploadFile}
                 </button>
                 <button
                   type="button"
                   onClick={() => setCoverMode('url')}
-                  className={`px-2 py-1 rounded ${coverMode === 'url' ? 'bg-indigo-600 text-white' : 'bg-slate-200 text-slate-700'}`}
+                  className={`px-2 py-1 cursor-pointer rounded transition-colors ${coverMode === 'url' ? 'bg-indigo-600 text-white' : 'bg-slate-200 text-slate-700'}`}
                 >
                   {text.insertUrl}
                 </button>
@@ -357,14 +402,15 @@ export function BookModal({
                 accept="image/*"
                 onChange={(e) => handleFileUpload(e, 'covers', setCoverUrl, setUploadingCover)}
                 disabled={uploadingCover}
-                className="w-full text-xs text-slate-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100"
+                className="w-full text-xs cursor-pointer text-slate-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100"
               />
             ) : (
               <input
                 type="url"
+                placeholder="https://..."
                 value={coverUrl || ''}
                 onChange={(e) => setCoverUrl(e.target.value)}
-                className="w-full px-3 py-1.5 border rounded text-xs focus:ring-2 focus:ring-indigo-500 outline-none"
+                className="w-full px-3 py-1.5 cursor-pointer border rounded text-xs focus:ring-2 focus:ring-indigo-500 outline-none"
               />
             )}
 
@@ -372,13 +418,12 @@ export function BookModal({
 
             {coverUrl && (
               <div className="mt-2 flex items-center space-x-3">
-                <img src={coverUrl} alt="Cover" className="w-12 h-16 object-cover rounded border" />
+                <img src={coverUrl} alt="Cover Preview" className="w-12 h-16 object-cover rounded border" />
                 <span className="text-[10px] text-slate-500 truncate max-w-xs">{coverUrl}</span>
               </div>
             )}
           </div>
 
-          {/* Загрузка PDF файла */}
           <div className="border p-3 rounded-lg bg-slate-50 space-y-2">
             <div className="flex justify-between items-center">
               <label className="text-xs font-bold text-slate-700">{text.fileTitle} *</label>
@@ -386,14 +431,14 @@ export function BookModal({
                 <button
                   type="button"
                   onClick={() => setFileMode('upload')}
-                  className={`px-2 py-1 rounded ${fileMode === 'upload' ? 'bg-indigo-600 text-white' : 'bg-slate-200 text-slate-700'}`}
+                  className={`px-2 py-1 cursor-pointer rounded transition-colors ${fileMode === 'upload' ? 'bg-indigo-600 text-white' : 'bg-slate-200 text-slate-700'}`}
                 >
                   {text.uploadFile}
                 </button>
                 <button
                   type="button"
                   onClick={() => setFileMode('url')}
-                  className={`px-2 py-1 rounded ${fileMode === 'url' ? 'bg-indigo-600 text-white' : 'bg-slate-200 text-slate-700'}`}
+                  className={`px-2 py-1 cursor-pointer rounded transition-colors ${fileMode === 'url' ? 'bg-indigo-600 text-white' : 'bg-slate-200 text-slate-700'}`}
                 >
                   {text.insertUrl}
                 </button>
@@ -411,7 +456,7 @@ export function BookModal({
             ) : (
               <input
                 type="url"
-                required
+                placeholder="https://..."
                 value={fileUrl || ''}
                 onChange={(e) => setFileUrl(e.target.value)}
                 className="w-full px-3 py-1.5 border rounded text-xs focus:ring-2 focus:ring-indigo-500 outline-none"
@@ -429,19 +474,19 @@ export function BookModal({
             )}
           </div>
 
-          {/* Кнопки действий */}
           <div className="flex justify-end space-x-3 pt-4 border-t">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 border rounded-lg text-slate-600 hover:bg-slate-100 transition-colors text-sm font-medium"
+              disabled={loading}
+              className="px-4 py-2 cursor-pointer border rounded-lg text-slate-600 hover:bg-slate-100 transition-colors text-sm font-medium"
             >
               {text.cancel}
             </button>
             <button
               type="submit"
               disabled={loading || uploadingCover || uploadingFile}
-              className="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg transition-colors text-sm font-medium disabled:opacity-50"
+              className="px-5 cursor-pointer py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg transition-colors text-sm font-medium disabled:opacity-50"
             >
               {loading ? text.saving : text.save}
             </button>

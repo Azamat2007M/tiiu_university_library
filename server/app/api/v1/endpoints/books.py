@@ -5,7 +5,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
 from sqlalchemy.orm import selectinload
 
-from app.core.database import get_db
+from app.api.deps import get_db, get_current_admin
+from app.models.user import User
 from app.models.book import Book
 from app.schemas.book import BookCreate, BookUpdate, BookResponse
 from app.models.hero import HeroSlideBook
@@ -25,7 +26,6 @@ async def get_books(
 ):
     query = select(Book).options(selectinload(Book.category))
 
-    # Поиск по названию или автору (работает с JSON/JSONB и строками)
     if search and search.strip():
         search_pattern = f"%{search.strip()}%"
         query = query.where(
@@ -49,8 +49,7 @@ async def get_books(
     query = query.offset(skip).limit(limit)
     
     result = await db.execute(query)
-    books = result.scalars().all()
-    return books
+    return result.scalars().all()
 
 
 @router.get("/{book_id}", response_model=BookResponse)
@@ -67,8 +66,13 @@ async def get_book(book_id: int, db: AsyncSession = Depends(get_db)):
     return book
 
 
+
 @router.post("/", response_model=BookResponse, status_code=status.HTTP_201_CREATED)
-async def create_book(book_in: BookCreate, db: AsyncSession = Depends(get_db)):
+async def create_book(
+    book_in: BookCreate, 
+    db: AsyncSession = Depends(get_db),
+    current_admin: User = Depends(get_current_admin)
+):
     new_book = Book(
         category_id=book_in.category_id,
         title=book_in.title,
@@ -91,7 +95,8 @@ async def create_book(book_in: BookCreate, db: AsyncSession = Depends(get_db)):
 async def update_book(
     book_id: int,
     book_in: BookUpdate,
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
+    current_admin: User = Depends(get_current_admin)
 ):
     query = select(Book).where(Book.id == book_id).options(selectinload(Book.category))
     result = await db.execute(query)
@@ -103,15 +108,12 @@ async def update_book(
             detail="Книга не найдена"
         )
 
-    # Обновляем только переданные поля
     update_data = book_in.model_dump(exclude_unset=True)
     for field, value in update_data.items():
         setattr(book, field, value)
 
     await db.commit()
-    await db.refresh(book)
-
-    # Перезагружаем связь category для генерации корректного BookResponse
+    
     result = await db.execute(query)
     return result.scalar_one()
 
@@ -119,7 +121,8 @@ async def update_book(
 @router.delete("/{book_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_book(
     book_id: int,
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
+    current_admin: User = Depends(get_current_admin)
 ):
     book = await db.get(Book, book_id)
     if not book:
@@ -128,18 +131,14 @@ async def delete_book(
             detail="Книга не найдена"
         )
 
-    # 1. Проверяем, прикреплена ли книга хотя бы к одному Hero-слайду
     hero_link_query = select(HeroSlideBook).where(HeroSlideBook.book_id == book_id).limit(1)
     hero_link_result = await db.execute(hero_link_query)
-    is_linked = hero_link_result.scalar_one_or_none()
-
-    if is_linked:
+    if hero_link_result.scalar_one_or_none():
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Вам нельзя удалить эту книгу, так как она прикреплена к Hero-слайдеру"
+            detail="Нельзя удалить книгу, так как она прикреплена к Hero-слайдеру"
         )
 
-    # 2. Если не прикреплена — удаляем
     await db.delete(book)
     await db.commit()
     return None

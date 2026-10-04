@@ -31,10 +31,8 @@ export default function AdminLoginPage() {
         throw new Error(data.detail || 'Неверный email или пароль');
       }
 
-      // Сохраняем токен в cookie для Middleware
       Cookies.set('access_token', data.access_token, { expires: 7, path: '/' });
 
-      // Перенаправляем на главную страницу админки
       router.push('/admin');
       router.refresh();
     } catch (err: any) {
