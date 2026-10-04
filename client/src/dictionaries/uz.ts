@@ -67,6 +67,7 @@ export const uz: typeof ru = {
     backToBook: "Kitobga qaytish",
     download: "Yuklab olish",
     notFound: "Kitob topilmadi",
+    notFoundDesc: "Kitob fayli onlayn o‘qish uchun mavjud emas.",
     loadingBook: "Kitob yuklanmoqda...",
     fullscreen: "To‘liq ekran",
     themeLight: "Yorug‘",

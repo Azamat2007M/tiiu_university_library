@@ -67,6 +67,7 @@ export const en: typeof ru = {
     backToBook: "Back to book",
     download: "Download",
     notFound: "Book not found",
+    notFoundDesc: "The book file is not available for online reading.",
     loadingBook: "Loading reader...",
     fullscreen: "Fullscreen",
     themeLight: "Light",

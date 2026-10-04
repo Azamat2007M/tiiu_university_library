@@ -24,24 +24,13 @@ type ThemeMode = 'light' | 'sepia' | 'dark';
 export default function BookReadPage() {
   const params = useParams();
   const id = params?.id;
-  const { lang } = useLanguage();
+  const { lang, t } = useLanguage();
   const [book, setBook] = useState<Book | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [theme, setTheme] = useState<ThemeMode>('sepia');
   const [isFullscreen, setIsFullscreen] = useState(false);
   const readerContainerRef = useRef<HTMLDivElement>(null);
-
-  const labels = {
-    backToBook: lang === 'uz' ? 'Kitobga qaytish' : lang === 'ru' ? 'К книге' : 'Back to book',
-    download: lang === 'uz' ? 'Yuklab olish' : lang === 'ru' ? 'Скачать' : 'Download',
-    notFound: lang === 'uz' ? 'Kitob topilmadi' : lang === 'ru' ? 'Книга не найдена' : 'Book not found',
-    loadingBook: lang === 'uz' ? 'Kitob yuklanmoqda...' : lang === 'ru' ? 'Загрузка ридера...' : 'Loading reader...',
-    fullscreen: lang === 'uz' ? 'To‘liq ekran' : lang === 'ru' ? 'На весь экран' : 'Fullscreen',
-    themeLight: lang === 'uz' ? 'Yorug‘' : lang === 'ru' ? 'Светлая' : 'Light',
-    themeSepia: lang === 'uz' ? 'Sepiya' : lang === 'ru' ? 'Сепия' : 'Sepia',
-    themeDark: lang === 'uz' ? 'Tungi' : lang === 'ru' ? 'Темная' : 'Dark',
-  };
 
   const renderText = (value: any): string => {
     if (!value) return '';
@@ -96,7 +85,7 @@ export default function BookReadPage() {
       <div className="min-h-screen bg-[#fffaf2] flex items-center justify-center p-4">
         <div className="flex flex-col items-center gap-3 text-[#0f172b]">
           <Loader2 className="w-9 h-9 animate-spin text-[#0f172b]" />
-          <p className="text-sm font-medium">{labels.loadingBook}</p>
+          <p className="text-sm font-medium">{t.reader.loadingBook}</p>
         </div>
       </div>
     );
@@ -107,16 +96,16 @@ export default function BookReadPage() {
       <div className="min-h-screen bg-[#fffaf2] flex items-center justify-center p-4">
         <div className="bg-white border border-[#FFF3E0] p-6 sm:p-8 rounded-3xl shadow-sm text-center max-w-md w-full">
           <BookOpen className="w-12 h-12 text-slate-400 mx-auto mb-3" />
-          <h2 className="text-lg font-bold text-[#0f172b] mb-2">{labels.notFound}</h2>
+          <h2 className="text-lg font-bold text-[#0f172b] mb-2">{t.reader.notFound}</h2>
           <p className="text-xs sm:text-sm text-slate-500 mb-6">
-            Файл книги недоступен для онлайн чтения.
+            {t.reader.notFoundDesc}
           </p>
           <Link
             href={`/catalog/${id}`}
             className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#0f172b] text-white font-medium text-xs sm:text-sm hover:bg-[#0f172b]/90 transition-colors"
           >
             <ArrowLeft size={16} />
-            {labels.backToBook}
+            {t.reader.backToBook}
           </Link>
         </div>
       </div>
@@ -166,10 +155,10 @@ export default function BookReadPage() {
         <Link
           href={`/catalog/${id}`}
           className={`flex items-center gap-1.5 p-2 sm:px-3 sm:py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition-colors shrink-0 ${themeStyles.buttonHover}`}
-          title={labels.backToBook}
+          title={t.reader.backToBook}
         >
           <ArrowLeft size={20} />
-          <span className="hidden sm:inline">{labels.backToBook}</span>
+          <span className="hidden sm:inline">{t.reader.backToBook}</span>
         </Link>
 
         <div className="truncate text-center px-2 flex-1 max-w-md">
@@ -188,7 +177,7 @@ export default function BookReadPage() {
               className={`p-1.5 rounded-lg text-xs cursor-pointer font-semibold transition-all ${
                 theme === 'light' ? themeStyles.activeThemeBtn : 'opacity-60 hover:opacity-100'
               }`}
-              title={labels.themeLight}
+              title={t.reader.themeLight}
             >
               <Sun size={16} />
             </button>
@@ -197,7 +186,7 @@ export default function BookReadPage() {
               className={`p-1.5 rounded-lg text-xs cursor-pointer font-semibold transition-all ${
                 theme === 'sepia' ? themeStyles.activeThemeBtn : 'opacity-60 hover:opacity-100'
               }`}
-              title={labels.themeSepia}
+              title={t.reader.themeSepia}
             >
               <Bookmark size={16} />
             </button>
@@ -206,7 +195,7 @@ export default function BookReadPage() {
               className={`p-1.5 rounded-lg cursor-pointer text-xs font-semibold transition-all ${
                 theme === 'dark' ? themeStyles.activeThemeBtn : 'opacity-60 hover:opacity-100'
               }`}
-              title={labels.themeDark}
+              title={t.reader.themeDark}
             >
               <Moon size={16} />
             </button>
@@ -215,7 +204,7 @@ export default function BookReadPage() {
           <button
             onClick={toggleFullscreen}
             className={`hidden sm:flex cursor-pointer p-2 rounded-xl transition-colors ${themeStyles.buttonHover}`}
-            title={labels.fullscreen}
+            title={t.reader.fullscreen}
           >
             {isFullscreen ? <Minimize2 size={18} /> : <Maximize2 size={18} />}
           </button>
@@ -224,10 +213,10 @@ export default function BookReadPage() {
             href={downloadProxyUrl}
             download={downloadFileName}
             className="flex items-center justify-center p-2.5 sm:px-3.5 sm:py-2 rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white transition-all shadow-xs active:scale-95"
-            title={labels.download}
+            title={t.reader.download}
           >
             <Download size={18} />
-            <span className="hidden md:inline ml-1.5">{labels.download}</span>
+            <span className="hidden md:inline ml-1.5">{t.reader.download}</span>
           </a>
         </div>
       </header>
@@ -255,7 +244,7 @@ export default function BookReadPage() {
               }`}
             >
               <Sun size={15} />
-              <span>{labels.themeLight}</span>
+              <span>{t.reader.themeLight}</span>
             </button>
 
             <button
@@ -265,7 +254,7 @@ export default function BookReadPage() {
               }`}
             >
               <Bookmark size={15} />
-              <span>{labels.themeSepia}</span>
+              <span>{t.reader.themeSepia}</span>
             </button>
 
             <button
@@ -275,7 +264,7 @@ export default function BookReadPage() {
               }`}
             >
               <Moon size={15} />
-              <span>{labels.themeDark}</span>
+              <span>{t.reader.themeDark}</span>
             </button>
           </div>
 
@@ -283,7 +272,7 @@ export default function BookReadPage() {
           <button
             onClick={toggleFullscreen}
             className={`p-2 rounded-xl transition-colors ${themeStyles.buttonHover}`}
-            title={labels.fullscreen}
+            title={t.reader.fullscreen}
           >
             {isFullscreen ? <Minimize2 size={18} /> : <Maximize2 size={18} />}
           </button>

@@ -65,6 +65,7 @@ export const ru = {
     backToBook: "К книге",
     download: "Скачать",
     notFound: "Книга не найдена",
+    notFoundDesc: "Файл книги недоступен для онлайн чтения.",
     loadingBook: "Загрузка ридера...",
     fullscreen: "На весь экран",
     themeLight: "Светлая",
