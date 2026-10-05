@@ -30,6 +30,7 @@ export default function BookReadPage() {
   const [error, setError] = useState('');
   const [theme, setTheme] = useState<ThemeMode>('sepia');
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [isMobile, setIsMobile] = useState(false);
   const readerContainerRef = useRef<HTMLDivElement>(null);
 
   const renderText = (value: any): string => {
@@ -38,6 +39,20 @@ export default function BookReadPage() {
     if (typeof value === 'object') return value[lang] || value.ru || value.uz || value.en || '';
     return '';
   };
+
+  useEffect(() => {
+    const checkMobile = () => {
+      const userAgent = typeof window !== 'undefined' ? window.navigator.userAgent : '';
+      const mobileCheck =
+        /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(userAgent) ||
+        window.innerWidth < 768;
+      setIsMobile(mobileCheck);
+    };
+
+    checkMobile();
+    window.addEventListener('resize', checkMobile);
+    return () => window.removeEventListener('resize', checkMobile);
+  }, []);
 
   useEffect(() => {
     async function fetchBook() {
@@ -62,13 +77,19 @@ export default function BookReadPage() {
     if (!readerContainerRef.current) return;
 
     if (!document.fullscreenElement) {
-      readerContainerRef.current.requestFullscreen().then(() => {
-        setIsFullscreen(true);
-      }).catch((err) => console.error(err));
+      readerContainerRef.current
+        .requestFullscreen()
+        .then(() => {
+          setIsFullscreen(true);
+        })
+        .catch((err) => console.error(err));
     } else {
-      document.exitFullscreen().then(() => {
-        setIsFullscreen(false);
-      }).catch((err) => console.error(err));
+      document
+        .exitFullscreen()
+        .then(() => {
+          setIsFullscreen(false);
+        })
+        .catch((err) => console.error(err));
     }
   };
 
@@ -97,9 +118,7 @@ export default function BookReadPage() {
         <div className="bg-white border border-[#FFF3E0] p-6 sm:p-8 rounded-3xl shadow-sm text-center max-w-md w-full">
           <BookOpen className="w-12 h-12 text-slate-400 mx-auto mb-3" />
           <h2 className="text-lg font-bold text-[#0f172b] mb-2">{t.reader.notFound}</h2>
-          <p className="text-xs sm:text-sm text-slate-500 mb-6">
-            {t.reader.notFoundDesc}
-          </p>
+          <p className="text-xs sm:text-sm text-slate-500 mb-6">{t.reader.notFoundDesc}</p>
           <Link
             href={`/catalog/${id}`}
             className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#0f172b] text-white font-medium text-xs sm:text-sm hover:bg-[#0f172b]/90 transition-colors"
@@ -144,6 +163,10 @@ export default function BookReadPage() {
   const downloadFileName = `${cleanTitle}.${ext}`;
   const downloadProxyUrl = `/api/download?url=${encodeURIComponent(book.file_url)}&filename=${encodeURIComponent(downloadFileName)}`;
 
+  const iframeSrc = isMobile
+    ? `https://docs.google.com/gview?url=${encodeURIComponent(book.file_url)}&embedded=true`
+    : `${book.file_url}#toolbar=1&navpanes=0&scrollbar=1`;
+
   return (
     <div
       ref={readerContainerRef}
@@ -162,9 +185,7 @@ export default function BookReadPage() {
         </Link>
 
         <div className="truncate text-center px-2 flex-1 max-w-md">
-          <h1 className="text-xs sm:text-sm font-bold truncate leading-tight">
-            {title}
-          </h1>
+          <h1 className="text-xs sm:text-sm font-bold truncate leading-tight">{title}</h1>
           <p className="text-[10px] sm:text-xs opacity-70 truncate font-medium mt-0.5">
             {author}
           </p>
@@ -224,7 +245,7 @@ export default function BookReadPage() {
       <main className="flex-1 w-full flex justify-center p-1 sm:p-4 md:p-6 pb-20 sm:pb-6 overflow-hidden">
         <div className="w-full max-w-5xl h-full flex flex-col rounded-xl sm:rounded-2xl overflow-hidden shadow-lg border border-black/10 bg-white relative">
           <iframe
-            src={`https://docs.google.com/gview?url=${encodeURIComponent(book.file_url)}&embedded=true`}
+            src={iframeSrc}
             className="w-full h-full min-h-[calc(100vh-8rem)] sm:min-h-[calc(100vh-5rem)] border-0"
             title={title}
             loading="lazy"
