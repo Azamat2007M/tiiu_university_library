@@ -1,4 +1,5 @@
 import uuid
+from urllib.parse import urlparse
 import boto3
 from fastapi import APIRouter, Depends, UploadFile, File, HTTPException, status
 
@@ -17,6 +18,24 @@ s3_client = boto3.client(
 )
 
 ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif", "image/svg+xml"]
+
+
+def delete_file_from_r2(file_url: str) -> bool:
+    if not file_url:
+        return False
+    try:
+        parsed_url = urlparse(file_url)
+        file_key = parsed_url.path.lstrip("/")
+
+        if file_key:
+            s3_client.delete_object(
+                Bucket=settings.CLOUDFLARE_R2_BUCKET_NAME,
+                Key=file_key,
+            )
+            return True
+    except Exception as e:
+        print(f"[R2 DELETE ERROR] Не удалось удалить файл {file_url}: {str(e)}")
+    return False
 
 
 @router.post("/image", status_code=status.HTTP_201_CREATED)

@@ -10,6 +10,7 @@ from app.models.user import User
 from app.models.hero import HeroSlide, HeroSlideBook
 from app.models.book import Book
 from app.schemas.hero import HeroSlideCreate, HeroSlideUpdate, HeroSlideResponse
+from app.api.v1.upload import delete_file_from_r2
 
 router = APIRouter()
 
@@ -103,6 +104,11 @@ async def update_slide(
     update_data = slide_data.model_dump(exclude_unset=True)
     book_ids = update_data.pop("book_ids", None)
 
+    old_bg_url = slide.bg_image_url
+    new_bg_url = update_data.get("bg_image_url")
+    if new_bg_url and old_bg_url and new_bg_url != old_bg_url:
+        delete_file_from_r2(old_bg_url)
+
     for field, value in update_data.items():
         setattr(slide, field, value)
 
@@ -150,6 +156,9 @@ async def delete_slide(
 
     if not slide:
         raise HTTPException(status_code=404, detail="Слайд не найден")
+
+    if slide.bg_image_url:
+        delete_file_from_r2(slide.bg_image_url)
 
     await db.delete(slide)
     await db.commit()
