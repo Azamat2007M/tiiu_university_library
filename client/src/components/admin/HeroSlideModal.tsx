@@ -169,17 +169,8 @@ export function HeroSlideModal({
 
     setIsUploadingBg(true);
     try {
-      const data = new FormData();
-      data.append('file', file);
-
-      const res = await fetch('/api/upload', {
-        method: 'POST',
-        body: data,
-      });
-
-      if (!res.ok) throw new Error('Failed to upload image');
-
-      const result = await res.json();
+      const result = await adminApi.uploadFile(file, 'slides');
+      
       setFormData((prev) => ({ ...prev, bg_image_url: result.url }));
       toast.success(t.toastImageSuccess);
     } catch (err: any) {
