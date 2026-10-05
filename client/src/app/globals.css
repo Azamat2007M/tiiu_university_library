@@ -9,11 +9,10 @@
   --color-light-bisque: #fffaf2;
   --color-bisque: #FFF3E0;
   --color-dark: #0f172b;
-  
 
   --color-bisque-hover: #FFE8D6;
   --color-selection: #FFE8D6;
-  
+
   --badge-bisque: #FFF3E0;
 }
 
@@ -22,13 +21,6 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
 }
 
 ::selection {
