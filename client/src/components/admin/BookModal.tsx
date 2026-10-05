@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { Book } from '../../types/book';
-import { getLocalizedText } from '../../services/admin';
+import { adminApi, getLocalizedText } from '../../services/admin';
 import { useLanguage } from '../../context/LanguageContext';
 
 interface CategoryItem {
@@ -129,24 +129,14 @@ export function BookModal({
 
     setUploading(true);
     setErrorMsg('');
-    const formData = new FormData();
-    formData.append('file', file);
-    formData.append('folder', folder);
 
     try {
-      const res = await fetch('/api/upload', {
-        method: 'POST',
-        body: formData,
-      });
-
-      const data = await res.json();
-      if (res.ok && data.url) {
+      const data = await adminApi.uploadFile(file, folder);
+      if (data.url) {
         setUrl(data.url);
-      } else {
-        alert(data.error || text.errGeneral || 'Ошибка при загрузке файла');
       }
-    } catch (err) {
-      alert('Network Error');
+    } catch (err: any) {
+      alert(err.message || text.errGeneral || 'Ошибка при загрузке файла');
     } finally {
       setUploading(false);
     }

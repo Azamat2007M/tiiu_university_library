@@ -4,9 +4,15 @@ class Settings(BaseSettings):
     PROJECT_NAME: str = "University Digital Library API"
     API_V1_STR: str = "/api/v1"
     DATABASE_URL: str
-    SECRET_KEY: str = "super_secret_key"
+    SECRET_KEY: str
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 10080
+
+    CLOUDFLARE_ACCOUNT_ID: str
+    CLOUDFLARE_ACCESS_KEY_ID: str
+    CLOUDFLARE_SECRET_ACCESS_KEY: str
+    CLOUDFLARE_R2_BUCKET_NAME: str
+    CLOUDFLARE_R2_PUBLIC_DOMAIN: str
 
     model_config = SettingsConfigDict(
         env_file=".env",

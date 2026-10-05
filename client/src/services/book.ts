@@ -40,9 +40,6 @@ export async function getBooks(params: GetBooksParams = {}): Promise<Book[]> {
   return response.json();
 }
 
-/**
- * Публичное получение одной книги по ID
- */
 export async function getBookById(id: number): Promise<Book> {
   const response = await fetch(`${API_BASE_URL}/books/${id}`, {
     method: 'GET',

@@ -153,6 +153,31 @@ export const adminApi = {
     });
   },
 
+  uploadFile: async (file: File, folder: 'covers' | 'books' | 'slides' = 'books'): Promise<{ url: string }> => {
+    const token = Cookies.get('access_token');
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('folder', folder);
+
+    const isImage = folder === 'covers' || folder === 'slides' || file.type.startsWith('image/');
+    const endpoint = isImage ? '/upload/image' : '/upload/file';
+
+    const response = await fetch(`${BASE_URL}${endpoint}`, {
+      method: 'POST',
+      headers: {
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: formData,
+    });
+
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({}));
+      throw new Error(errorData.detail || 'Ошибка при загрузке файла');
+    }
+
+    return response.json();
+  },
+
   updateBook: (id: number, data: Partial<BookPayload>): Promise<Book> => {
     const payload = { ...data };
     if (payload.pages_count !== undefined && payload.page_count === undefined) {
