@@ -224,7 +224,7 @@ export default function BookReadPage() {
       <main className="flex-1 w-full flex justify-center p-1 sm:p-4 md:p-6 pb-20 sm:pb-6 overflow-hidden">
         <div className="w-full max-w-5xl h-full flex flex-col rounded-xl sm:rounded-2xl overflow-hidden shadow-lg border border-black/10 bg-white relative">
           <iframe
-            src={`${book.file_url}#toolbar=1&navpanes=0&scrollbar=1`}
+            src={`https://docs.google.com/gview?url=${encodeURIComponent(book.file_url)}&embedded=true`}
             className="w-full h-full min-h-[calc(100vh-8rem)] sm:min-h-[calc(100vh-5rem)] border-0"
             title={title}
             loading="lazy"
