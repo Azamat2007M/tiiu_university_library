@@ -10,6 +10,7 @@ from app.models.user import User
 from app.models.book import Book
 from app.schemas.book import BookCreate, BookUpdate, BookResponse
 from app.models.hero import HeroSlideBook
+from app.api.v1.upload import delete_file_from_r2
 
 router = APIRouter()
 
@@ -66,7 +67,6 @@ async def get_book(book_id: int, db: AsyncSession = Depends(get_db)):
     return book
 
 
-
 @router.post("/", response_model=BookResponse, status_code=status.HTTP_201_CREATED)
 async def create_book(
     book_in: BookCreate, 
@@ -109,6 +109,15 @@ async def update_book(
         )
 
     update_data = book_in.model_dump(exclude_unset=True)
+
+    if "cover_url" in update_data and update_data["cover_url"] != book.cover_url:
+        if book.cover_url:
+            delete_file_from_r2(book.cover_url)
+
+    if "file_url" in update_data and update_data["file_url"] != book.file_url:
+        if book.file_url:
+            delete_file_from_r2(book.file_url)
+
     for field, value in update_data.items():
         setattr(book, field, value)
 
@@ -139,6 +148,15 @@ async def delete_book(
             detail="Нельзя удалить книгу, так как она прикреплена к Hero-слайдеру"
         )
 
+    cover_to_delete = book.cover_url
+    file_to_delete = book.file_url
+
     await db.delete(book)
     await db.commit()
+
+    if cover_to_delete:
+        delete_file_from_r2(cover_to_delete)
+    if file_to_delete:
+        delete_file_from_r2(file_to_delete)
+
     return None
