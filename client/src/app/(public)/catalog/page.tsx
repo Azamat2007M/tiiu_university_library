@@ -115,6 +115,11 @@ function CatalogContent() {
     setCurrentPage(1);
   }, [selectedCategory, debouncedSearch]);
 
+  useEffect(() => {
+    const catParam = searchParams.get('category');
+    setSelectedCategory(catParam ? Number(catParam) : null);
+  }, [searchParams]);
+
   const totalPages = Math.ceil(totalCount / LIMIT_PER_PAGE) || (books.length === LIMIT_PER_PAGE ? currentPage + 1 : currentPage);
 
   const getPaginationPages = () => {

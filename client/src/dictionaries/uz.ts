@@ -40,6 +40,8 @@ export const uz: typeof ru = {
     notFound: "Kitoblar topilmadi",
     notFoundDesc: "Siz kiritgan qidiruv shartiga mos keladigan kitob topilmadi.",
     catalogLoading: "Katalog yuklanmoqda...",
+    categories: "Kategoriyalar",
+    categoriesDesc: "O‘zingizni qiziqtirgan mavzu bo‘yicha kitoblarni topish uchun kategoriya tanlang.",
     pages: "sahifa",
     read: "O'qish",
     resetFilters: "Filtrlarni tozalash",
