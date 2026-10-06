@@ -32,6 +32,13 @@ export const en: typeof ru = {
     publicSite: "Public Site",
     logout: "Log out",
   },
+  notFound: {
+    code: "404",
+    title: "Page Not Found",
+    subtitle: "The page you are looking for doesn't exist, was deleted, or moved.",
+    backHome: "Back to Home",
+    goCatalog: "Go to Catalog",
+  },
   catalog: {
     title: "Book Catalog",
     subtitle: "All educational materials and literature",

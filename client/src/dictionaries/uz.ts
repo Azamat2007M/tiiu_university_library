@@ -32,6 +32,13 @@ export const uz: typeof ru = {
     publicSite: "Asosiy sayt",
     logout: "Chiqish",
   },
+  notFound: {
+    code: "404",
+    title: "Sahifa topilmadi",
+    subtitle: "Siz qidirayotgan sahifa mavjud emas, o'chirilgan yoki ko'chirilgan.",
+    backHome: "Bosh sahifaga",
+    goCatalog: "Katalogga o'tish",
+  },
   catalog: {
     title: "Kitoblar Katalogi",
     subtitle: "Barcha o‘quv materiallari va adabiyotlar",
