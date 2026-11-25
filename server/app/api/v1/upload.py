@@ -1,3 +1,4 @@
+import os
 import uuid
 from urllib.parse import urlparse
 import boto3
@@ -17,7 +18,35 @@ s3_client = boto3.client(
     region_name="auto",
 )
 
+MAX_BOOK_SIZE = 15 * 1024 * 1024
+MAX_IMAGE_SIZE = 3 * 1024 * 1024
+CHUNK_SIZE = 1024 * 1024
+
 ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif", "image/svg+xml"]
+ALLOWED_COVER_TYPES = {"image/jpeg", "image/png", "image/webp"}
+ALLOWED_COVER_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp"}
+ALLOWED_BOOK_EXTENSIONS = {".pdf", ".epub"}
+ALLOWED_BOOK_TYPES = {"application/pdf", "application/epub+zip", "application/octet-stream", ""}
+
+
+async def read_upload_with_limit(file: UploadFile, max_bytes: int, error_detail: str) -> bytes:
+    if file.size is not None and file.size > max_bytes:
+        raise HTTPException(
+            status_code=413,
+            detail=error_detail,
+        )
+
+    chunks = []
+    total_bytes = 0
+    while chunk := await file.read(CHUNK_SIZE):
+        total_bytes += len(chunk)
+        if total_bytes > max_bytes:
+            raise HTTPException(
+                status_code=413,
+                detail=error_detail,
+            )
+        chunks.append(chunk)
+    return b"".join(chunks)
 
 
 def delete_file_from_r2(file_url: str) -> bool:
@@ -44,18 +73,30 @@ async def upload_image(
     folder: str = "slides",
     current_admin: User = Depends(get_current_admin)
 ):
-    if file.content_type not in ALLOWED_IMAGE_TYPES:
+    ext = os.path.splitext(file.filename or "")[1].lower()
+    if folder == "covers":
+        if ext not in ALLOWED_COVER_EXTENSIONS or file.content_type not in ALLOWED_COVER_TYPES:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Cover image must be JPG, PNG, or WEBP"
+            )
+    elif file.content_type not in ALLOWED_IMAGE_TYPES:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Только JPEG, PNG, WEBP, GIF и SVG"
         )
 
-    file_extension = file.filename.split(".")[-1].lower() if "." in file.filename else "jpg"
+    content = await read_upload_with_limit(
+        file,
+        MAX_IMAGE_SIZE,
+        "Cover image size must not exceed 3 MB",
+    )
+
+    file_extension = ext.lstrip(".") if ext else "jpg"
     unique_name = f"{uuid.uuid4().hex}.{file_extension}"
     file_key = f"{folder}/{unique_name}"
 
     try:
-        content = await file.read()
         s3_client.put_object(
             Bucket=settings.CLOUDFLARE_R2_BUCKET_NAME,
             Key=file_key,
@@ -80,12 +121,24 @@ async def upload_file(
     folder: str = "books",
     current_admin: User = Depends(get_current_admin)
 ):
-    file_extension = file.filename.split(".")[-1].lower() if "." in file.filename else "pdf"
+    ext = os.path.splitext(file.filename or "")[1].lower()
+    if ext not in ALLOWED_BOOK_EXTENSIONS or (file.content_type and file.content_type not in ALLOWED_BOOK_TYPES):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Book file must be PDF or EPUB"
+        )
+
+    content = await read_upload_with_limit(
+        file,
+        MAX_BOOK_SIZE,
+        "Book file size must not exceed 15 MB",
+    )
+
+    file_extension = ext.lstrip(".") if ext else "pdf"
     unique_name = f"{uuid.uuid4().hex}.{file_extension}"
     file_key = f"{folder}/{unique_name}"
 
     try:
-        content = await file.read()
         s3_client.put_object(
             Bucket=settings.CLOUDFLARE_R2_BUCKET_NAME,
             Key=file_key,

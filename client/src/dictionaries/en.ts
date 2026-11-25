@@ -170,6 +170,7 @@ export const en: typeof ru = {
       pages: "Number of Pages",
       coverTitle: "Book Cover",
       fileTitle: "Book File (PDF / EPUB)",
+      fileHint: "Max: 15 MB (PDF, EPUB)",
       uploadFile: "Upload File",
       insertUrl: "Insert URL",
       uploading: "Uploading...",
@@ -179,6 +180,8 @@ export const en: typeof ru = {
       saving: "Saving...",
       errRequired: "Please fill in all required fields",
       errGeneral: "Error saving the book",
+      errFileSize: "File size must not exceed 15 MB",
+      errCoverSize: "Image size must not exceed 3 MB",
     },
   },
   adminHero: {

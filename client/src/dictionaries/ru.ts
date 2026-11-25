@@ -168,6 +168,7 @@ export const ru = {
       pages: "Количество страниц",
       coverTitle: "Обложка книги",
       fileTitle: "Файл книги (PDF / EPUB)",
+      fileHint: "Max: 15 MB (PDF, EPUB)",
       uploadFile: "Загрузить файл",
       insertUrl: "Вставить URL",
       uploading: "Загрузка...",
@@ -177,6 +178,8 @@ export const ru = {
       saving: "Сохранение...",
       errRequired: "Заполните все обязательные поля",
       errGeneral: "Ошибка сохранения книги",
+      errFileSize: "Размер файла не должен превышать 15 МБ",
+      errCoverSize: "Размер изображения не должен превышать 3 МБ",
     },
   },
   adminHero: {

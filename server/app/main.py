@@ -25,7 +25,9 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(
     title=settings.PROJECT_NAME,
-    openapi_url=f"{settings.API_V1_STR}/openapi.json",
+    docs_url=None,
+    redoc_url=None,
+    openapi_url=None,
     lifespan=lifespan,
 )
 
@@ -60,9 +62,13 @@ app.mount("/static", StaticFiles(directory="uploads"), name="static")
 app.include_router(api_router, prefix=settings.API_V1_STR)
 
 
+@app.api_route("/api/health", methods=["GET", "HEAD"])
+async def health_check():
+    return {"status": "ok"}
+
+
 @app.get("/")
 async def root():
     return {
         "message": "University Digital Library API is running!",
-        "docs": "/docs",
     }

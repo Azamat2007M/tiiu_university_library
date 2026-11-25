@@ -170,6 +170,7 @@ export const uz: typeof ru = {
       pages: "Sahifalar soni",
       coverTitle: "Kitob muqovasi",
       fileTitle: "Kitob fayli (PDF / EPUB)",
+      fileHint: "Max: 15 MB (PDF, EPUB)",
       uploadFile: "Fayl yuklash",
       insertUrl: "URL kiritish",
       uploading: "Yuklanmoqda...",
@@ -179,6 +180,8 @@ export const uz: typeof ru = {
       saving: "Saqlanmoqda...",
       errRequired: "Barcha majburiy maydonlarni to'ldiring",
       errGeneral: "Kitobni saqlashda xatolik",
+      errFileSize: "Fayl hajmi 15 MB dan oshmasligi kerak",
+      errCoverSize: "Rasm hajmi 3 MB dan oshmasligi kerak",
     },
   },
   adminHero: {

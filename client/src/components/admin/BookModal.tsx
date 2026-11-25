@@ -71,10 +71,15 @@ export function BookModal({
 
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+  const [fileError, setFileError] = useState('');
+
+  const MAX_BOOK_SIZE = 15 * 1024 * 1024;
+  const MAX_COVER_SIZE = 3 * 1024 * 1024;
 
   useEffect(() => {
     if (isOpen) {
       setErrorMsg('');
+      setFileError('');
       setActiveLangTab('ru');
 
       if (initialData) {
@@ -116,6 +121,7 @@ export function BookModal({
     setCoverUrl('');
     setFileUrl('');
     setErrorMsg('');
+    setFileError('');
   };
 
   const handleFileUpload = async (
@@ -127,8 +133,19 @@ export function BookModal({
     const file = e.target.files?.[0];
     if (!file) return;
 
+    const maxSize = folder === 'covers' ? MAX_COVER_SIZE : MAX_BOOK_SIZE;
+    const sizeErr = folder === 'covers' ? text.errCoverSize : text.errFileSize;
+
+    if (file.size > maxSize) {
+      e.target.value = '';
+      setFileError(sizeErr);
+      setErrorMsg(sizeErr);
+      return;
+    }
+
     setUploading(true);
     setErrorMsg('');
+    setFileError('');
 
     try {
       const data = await adminApi.uploadFile(file, folder);
@@ -136,7 +153,8 @@ export function BookModal({
         setUrl(data.url);
       }
     } catch (err: any) {
-      alert(err.message || text.errGeneral || 'Ошибка при загрузке файла');
+      e.target.value = '';
+      setErrorMsg(err.message || text.errGeneral || 'Ошибка при загрузке файла');
     } finally {
       setUploading(false);
     }
@@ -145,6 +163,11 @@ export function BookModal({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg('');
+
+    if (fileError) {
+      setErrorMsg(fileError);
+      return;
+    }
 
     if (!titleRu.trim()) {
       setActiveLangTab('ru');
@@ -389,7 +412,7 @@ export function BookModal({
             {coverMode === 'upload' ? (
               <input
                 type="file"
-                accept="image/*"
+                accept=".jpg,.jpeg,.png,.webp"
                 onChange={(e) => handleFileUpload(e, 'covers', setCoverUrl, setUploadingCover)}
                 disabled={uploadingCover}
                 className="w-full text-xs cursor-pointer text-slate-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100"
@@ -427,7 +450,7 @@ export function BookModal({
                 </button>
                 <button
                   type="button"
-                  onClick={() => setFileMode('url')}
+                  onClick={() => { setFileMode('url'); setFileError(''); }}
                   className={`px-2 py-1 cursor-pointer rounded transition-colors ${fileMode === 'url' ? 'bg-indigo-600 text-white' : 'bg-slate-200 text-slate-700'}`}
                 >
                   {text.insertUrl}
@@ -436,13 +459,16 @@ export function BookModal({
             </div>
 
             {fileMode === 'upload' ? (
-              <input
-                type="file"
-                accept=".pdf,.epub"
-                onChange={(e) => handleFileUpload(e, 'books', setFileUrl, setUploadingFile)}
-                disabled={uploadingFile}
-                className="w-full text-xs text-slate-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100"
-              />
+              <>
+                <input
+                  type="file"
+                  accept=".pdf,.epub"
+                  onChange={(e) => handleFileUpload(e, 'books', setFileUrl, setUploadingFile)}
+                  disabled={uploadingFile}
+                  className="w-full text-xs text-slate-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100"
+                />
+                <p className="text-[11px] text-slate-500">{text.fileHint}</p>
+              </>
             ) : (
               <input
                 type="url"
