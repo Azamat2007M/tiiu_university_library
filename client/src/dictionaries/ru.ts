@@ -15,7 +15,6 @@ export const ru = {
   },
   home: {
     popularBooks: "Популярные книги",
-    openPdf: "Открыть PDF",
   },
   footer: {
     rights: "© 2026 Ташкентский университет социального инновационного развития. Центр цифровой библиотеки.",
@@ -61,7 +60,6 @@ export const ru = {
   bookDetail: {
     back: "Назад в каталог",
     readOnline: "Читать онлайн",
-    downloadPdf: "Скачать PDF",
     detailsTitle: "Описание книги",
     category: "Категория",
     pages: "Количество страниц",
@@ -72,7 +70,6 @@ export const ru = {
   },
   reader: {
     backToBook: "К книге",
-    download: "Скачать",
     notFound: "Книга не найдена",
     notFoundDesc: "Файл книги недоступен для онлайн чтения.",
     loadingBook: "Загрузка ридера...",

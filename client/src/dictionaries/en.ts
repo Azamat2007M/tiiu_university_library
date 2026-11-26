@@ -17,7 +17,6 @@ export const en: typeof ru = {
   },
   home: {
     popularBooks: "Popular Books",
-    openPdf: "Open PDF",
   },
   footer: {
     rights: "© 2026 Tashkent University of Social Innovation. Digital Library Hub.",
@@ -63,7 +62,6 @@ export const en: typeof ru = {
   bookDetail: {
     back: "Back to catalog",
     readOnline: "Read online",
-    downloadPdf: "Download PDF",
     detailsTitle: "About the book",
     category: "Category",
     pages: "Page count",
@@ -74,7 +72,6 @@ export const en: typeof ru = {
   },
   reader: {
     backToBook: "Back to book",
-    download: "Download",
     notFound: "Book not found",
     notFoundDesc: "The book file is not available for online reading.",
     loadingBook: "Loading reader...",

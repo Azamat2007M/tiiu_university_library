@@ -8,7 +8,6 @@ import { useParams } from 'next/navigation';
 import {
   ArrowLeft,
   BookOpen,
-  Download,
   Bookmark,
   Loader2,
 } from 'lucide-react';
@@ -101,13 +100,6 @@ export default function BookDetailPage() {
   const description = renderText(book.description);
   const categoryName = renderText(book.category?.name);
 
-  const ext = book.file_url ? book.file_url.split('.').pop()?.split('?')[0] || 'pdf' : 'pdf';
-  const cleanTitle = title ? title.replace(/[/\\?%*:|"<>]/g, '_') : 'book';
-  const downloadFileName = `${cleanTitle}.${ext}`;
-  const downloadProxyUrl = book.file_url
-    ? `/api/download?url=${encodeURIComponent(book.file_url)}&filename=${encodeURIComponent(downloadFileName)}`
-    : '#';
-
   return (
     <div className="bg-[#fffaf2] min-h-screen py-4 sm:py-8 px-3 sm:px-6 lg:px-8">
       <div className="max-w-6xl mx-auto space-y-4 sm:space-y-6">
@@ -175,17 +167,6 @@ export default function BookDetailPage() {
                   <BookOpen size={18} className="shrink-0" />
                   <span className="truncate">{t.bookDetail.readOnline}</span>
                 </Link>
-
-                {book.file_url && (
-                  <a
-                    href={downloadProxyUrl}
-                    download={downloadFileName}
-                    className="w-full sm:w-auto flex-1 inline-flex items-center justify-center gap-2 px-5 py-3 sm:px-6 sm:py-3.5 rounded-xl sm:rounded-2xl bg-[#FFF3E0] hover:bg-[#FFF3E0]/80 text-[#0f172b] font-bold text-xs sm:text-sm transition-all border border-[#FFF3E0] active:scale-98"
-                  >
-                    <Download size={18} className="shrink-0" />
-                    <span className="truncate">{t.bookDetail.downloadPdf}</span>
-                  </a>
-                )}
               </div>
             </div>
 

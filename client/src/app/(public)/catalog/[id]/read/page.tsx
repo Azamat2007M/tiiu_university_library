@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import {
   ArrowLeft,
-  Download,
   Maximize2,
   Minimize2,
   Sun,
@@ -13,9 +12,12 @@ import {
   BookOpen,
   Loader2,
   Bookmark,
+  ZoomIn,
+  ZoomOut,
 } from 'lucide-react';
 import { Book } from '@/types/book';
 import { useLanguage } from '@/context/LanguageContext';
+import PdfCanvasReader from '@/components/public/PdfCanvasReader';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api/v1';
 
@@ -30,7 +32,9 @@ export default function BookReadPage() {
   const [error, setError] = useState('');
   const [theme, setTheme] = useState<ThemeMode>('sepia');
   const [isFullscreen, setIsFullscreen] = useState(false);
-  const [isMobile, setIsMobile] = useState(false);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(0);
+  const [zoom, setZoom] = useState(1);
   const readerContainerRef = useRef<HTMLDivElement>(null);
 
   const renderText = (value: any): string => {
@@ -41,17 +45,13 @@ export default function BookReadPage() {
   };
 
   useEffect(() => {
-    const checkMobile = () => {
-      const userAgent = typeof window !== 'undefined' ? window.navigator.userAgent : '';
-      const mobileCheck =
-        /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(userAgent) ||
-        window.innerWidth < 768;
-      setIsMobile(mobileCheck);
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && ['s', 'p'].includes(e.key.toLowerCase())) {
+        e.preventDefault();
+      }
     };
-
-    checkMobile();
-    window.addEventListener('resize', checkMobile);
-    return () => window.removeEventListener('resize', checkMobile);
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
   useEffect(() => {
@@ -158,19 +158,12 @@ export default function BookReadPage() {
     },
   }[theme];
 
-  const ext = book.file_url.split('.').pop()?.split('?')[0] || 'pdf';
-  const cleanTitle = title ? title.replace(/[/\\?%*:|"<>]/g, '_') : 'book';
-  const downloadFileName = `${cleanTitle}.${ext}`;
-  const downloadProxyUrl = `/api/download?url=${encodeURIComponent(book.file_url)}&filename=${encodeURIComponent(downloadFileName)}`;
-
-  const iframeSrc = isMobile
-    ? `https://docs.google.com/gview?url=${encodeURIComponent(book.file_url)}&embedded=true`
-    : `${book.file_url}#toolbar=1&navpanes=0&scrollbar=1`;
-
   return (
     <div
       ref={readerContainerRef}
-      className={`min-h-screen flex flex-col transition-colors duration-300 relative ${themeStyles.bg}`}
+      onContextMenu={(e) => e.preventDefault()}
+      draggable={false}
+      className={`min-h-screen flex flex-col transition-colors duration-300 relative select-none ${themeStyles.bg}`}
     >
       <header
         className={`h-14 sm:h-16 px-3 sm:px-6 border-b flex items-center justify-between shrink-0 sticky top-0 z-30 backdrop-blur-md transition-colors ${themeStyles.headerBg}`}
@@ -192,6 +185,31 @@ export default function BookReadPage() {
         </div>
 
         <div className="flex items-center gap-1.5 shrink-0">
+          {totalPages > 0 && (
+            <span className="text-xs font-semibold px-2 py-1 rounded-lg bg-black/5 tabular-nums">
+              {currentPage} / {totalPages}
+            </span>
+          )}
+
+          <div className="hidden sm:flex items-center bg-black/5 p-1 rounded-xl gap-0.5">
+            <button
+              onClick={() => setZoom((z) => Math.max(0.5, Number((z - 0.25).toFixed(2))))}
+              disabled={zoom <= 0.5}
+              className={`p-1.5 rounded-lg cursor-pointer transition-colors disabled:opacity-40 ${themeStyles.buttonHover}`}
+              title="Zoom out"
+            >
+              <ZoomOut size={16} />
+            </button>
+            <button
+              onClick={() => setZoom((z) => Math.min(2.5, Number((z + 0.25).toFixed(2))))}
+              disabled={zoom >= 2.5}
+              className={`p-1.5 rounded-lg cursor-pointer transition-colors disabled:opacity-40 ${themeStyles.buttonHover}`}
+              title="Zoom in"
+            >
+              <ZoomIn size={16} />
+            </button>
+          </div>
+
           <div className="hidden sm:flex items-center bg-black/5 p-1 rounded-xl gap-0.5">
             <button
               onClick={() => setTheme('light')}
@@ -229,26 +247,18 @@ export default function BookReadPage() {
           >
             {isFullscreen ? <Minimize2 size={18} /> : <Maximize2 size={18} />}
           </button>
-
-          <a
-            href={downloadProxyUrl}
-            download={downloadFileName}
-            className="flex items-center justify-center p-2.5 sm:px-3.5 sm:py-2 rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white transition-all shadow-xs active:scale-95"
-            title={t.reader.download}
-          >
-            <Download size={18} />
-            <span className="hidden md:inline ml-1.5">{t.reader.download}</span>
-          </a>
         </div>
       </header>
 
-      <main className="flex-1 w-full flex justify-center p-1 sm:p-4 md:p-6 pb-20 sm:pb-6 overflow-hidden">
-        <div className="w-full max-w-5xl h-full flex flex-col rounded-xl sm:rounded-2xl overflow-hidden shadow-lg border border-black/10 bg-white relative">
-          <iframe
-            src={iframeSrc}
-            className="w-full h-full min-h-[calc(100vh-8rem)] sm:min-h-[calc(100vh-5rem)] border-0"
-            title={title}
-            loading="lazy"
+      <main className="flex-1 w-full flex justify-center px-2 sm:px-4 md:px-6 pb-20 sm:pb-6 overflow-y-auto">
+        <div className="w-full max-w-5xl flex flex-col items-center">
+          <PdfCanvasReader
+            fileUrl={book.file_url}
+            theme={theme}
+            zoom={zoom}
+            onDocumentLoad={(total) => setTotalPages(total)}
+            onPageChange={(page) => setCurrentPage(page)}
+            loadingText={t.reader.loadingBook}
           />
         </div>
       </main>

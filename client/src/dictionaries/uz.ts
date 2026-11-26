@@ -17,7 +17,6 @@ export const uz: typeof ru = {
   },
   home: {
     popularBooks: "Ommabop kitoblar",
-    openPdf: "PDF ochish",
   },
   footer: {
     rights: "© 2026 Toshkent ijtimoiy innovatsiyalar universiteti. Raqamli kutubxona markazi.",
@@ -63,7 +62,6 @@ export const uz: typeof ru = {
   bookDetail: {
     back: "Katalogga qaytish",
     readOnline: "Onlayn o‘qish",
-    downloadPdf: "PDF yuklab olish",
     detailsTitle: "Kitob haqida",
     category: "Kategoriya",
     pages: "Sahifalar soni",
@@ -74,7 +72,6 @@ export const uz: typeof ru = {
   },
   reader: {
     backToBook: "Kitobga qaytish",
-    download: "Yuklab olish",
     notFound: "Kitob topilmadi",
     notFoundDesc: "Kitob fayli onlayn o‘qish uchun mavjud emas.",
     loadingBook: "Kitob yuklanmoqda...",
