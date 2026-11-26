@@ -8,7 +8,7 @@ interface CategoryBarProps {
   className?: string;
 }
 
-export default function CategoryBar({ children, className = 'py-2' }: CategoryBarProps) {
+export default function CategoryBar({ children, className = '' }: CategoryBarProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(false);
@@ -55,7 +55,7 @@ export default function CategoryBar({ children, className = 'py-2' }: CategoryBa
   return (
     <div className="relative">
       {canScrollLeft && (
-        <div className="hidden md:flex items-center absolute left-0 top-0 bottom-0 z-10 bg-gradient-to-r from-[#fffaf2] via-[#fffaf2]/90 to-transparent pr-4 pointer-events-none">
+        <div className="hidden md:flex items-center absolute inset-y-0 left-0 z-10 bg-gradient-to-r from-[#fffaf2] via-[#fffaf2]/90 to-transparent pr-4 pointer-events-none">
           <button
             type="button"
             onClick={() => scrollByOffset(-280)}
@@ -69,13 +69,13 @@ export default function CategoryBar({ children, className = 'py-2' }: CategoryBa
 
       <div
         ref={scrollRef}
-        className={`flex items-center gap-2 overflow-x-auto no-scrollbar ${className}`}
+        className={`py-1 flex items-center gap-2 overflow-x-auto no-scrollbar ${className}`}
       >
         {children}
       </div>
 
       {canScrollRight && (
-        <div className="hidden md:flex items-center absolute right-0 top-0 bottom-0 z-10 bg-gradient-to-l from-[#fffaf2] via-[#fffaf2]/90 to-transparent pl-4 pointer-events-none">
+        <div className="hidden md:flex items-center absolute inset-y-0 right-0 z-10 bg-gradient-to-l from-[#fffaf2] via-[#fffaf2]/90 to-transparent pl-4 pointer-events-none">
           <button
             type="button"
             onClick={() => scrollByOffset(280)}

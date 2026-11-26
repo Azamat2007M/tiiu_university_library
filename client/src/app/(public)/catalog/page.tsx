@@ -173,7 +173,7 @@ function CatalogContent() {
           </div>
         </div>
 
-        <CategoryBar className="pb-2">
+        <CategoryBar>
           <button
             onClick={() => setSelectedCategory(null)}
             className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition-all shrink-0 ${

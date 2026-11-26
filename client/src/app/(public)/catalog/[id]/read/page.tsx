@@ -263,49 +263,82 @@ export default function BookReadPage() {
         </div>
       </main>
 
-      <div className="sm:hidden fixed bottom-3 left-1/2 -translate-x-1/2 z-40 w-[92%] max-w-xs">
+      <div className="sm:hidden fixed bottom-3 left-1/2 -translate-x-1/2 z-40 w-[95%] max-w-md">
         <div
-          className={`flex items-center justify-between p-1.5 rounded-2xl border shadow-xl backdrop-blur-lg transition-colors ${themeStyles.dockBg}`}
+          className={`flex items-center justify-between px-2 py-1.5 rounded-2xl border shadow-xl backdrop-blur-lg transition-colors ${themeStyles.dockBg}`}
         >
-          <div className="flex items-center gap-1 flex-1 justify-around">
+          <div className="flex items-center gap-0.5">
             <button
               onClick={() => setTheme('light')}
-              className={`flex items-center gap-1 px-3 py-2 rounded-xl text-xs font-bold transition-all ${
+              aria-label={t.reader.themeLight}
+              title={t.reader.themeLight}
+              className={`p-2 rounded-xl transition-all ${
                 theme === 'light' ? themeStyles.activeThemeBtn : 'opacity-70'
               }`}
             >
-              <Sun size={15} />
-              <span>{t.reader.themeLight}</span>
+              <Sun size={16} />
             </button>
 
             <button
               onClick={() => setTheme('sepia')}
-              className={`flex items-center gap-1 px-3 py-2 rounded-xl text-xs font-bold transition-all ${
+              aria-label={t.reader.themeSepia}
+              title={t.reader.themeSepia}
+              className={`p-2 rounded-xl transition-all ${
                 theme === 'sepia' ? themeStyles.activeThemeBtn : 'opacity-70'
               }`}
             >
-              <Bookmark size={15} />
-              <span>{t.reader.themeSepia}</span>
+              <Bookmark size={16} />
             </button>
 
             <button
               onClick={() => setTheme('dark')}
-              className={`flex items-center gap-1 px-3 py-2 rounded-xl text-xs font-bold transition-all ${
+              aria-label={t.reader.themeDark}
+              title={t.reader.themeDark}
+              className={`p-2 rounded-xl transition-all ${
                 theme === 'dark' ? themeStyles.activeThemeBtn : 'opacity-70'
               }`}
             >
-              <Moon size={15} />
-              <span>{t.reader.themeDark}</span>
+              <Moon size={16} />
             </button>
           </div>
 
-          <div className="w-[1px] h-6 bg-current opacity-20 mx-1" />
+          <div className="w-[1px] h-5 bg-current opacity-20" />
+
+          <div className="flex items-center gap-0.5">
+            <button
+              onClick={() => setZoom((z) => Math.max(0.5, Number((z - 0.25).toFixed(2))))}
+              disabled={zoom <= 0.5}
+              aria-label="Zoom out"
+              title="Zoom out"
+              className={`p-2 rounded-xl transition-colors disabled:opacity-40 ${themeStyles.buttonHover}`}
+            >
+              <ZoomOut size={16} />
+            </button>
+
+            <span className="text-[11px] font-bold min-w-[38px] text-center tabular-nums">
+              {Math.round(zoom * 100)}%
+            </span>
+
+            <button
+              onClick={() => setZoom((z) => Math.min(2.5, Number((z + 0.25).toFixed(2))))}
+              disabled={zoom >= 2.5}
+              aria-label="Zoom in"
+              title="Zoom in"
+              className={`p-2 rounded-xl transition-colors disabled:opacity-40 ${themeStyles.buttonHover}`}
+            >
+              <ZoomIn size={16} />
+            </button>
+          </div>
+
+          <div className="w-[1px] h-5 bg-current opacity-20" />
+
           <button
             onClick={toggleFullscreen}
-            className={`p-2 rounded-xl transition-colors ${themeStyles.buttonHover}`}
+            aria-label={t.reader.fullscreen}
             title={t.reader.fullscreen}
+            className={`p-2 rounded-xl transition-colors ${themeStyles.buttonHover}`}
           >
-            {isFullscreen ? <Minimize2 size={18} /> : <Maximize2 size={18} />}
+            {isFullscreen ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
           </button>
         </div>
       </div>
