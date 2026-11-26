@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useLanguage } from '@/context/LanguageContext';
 import { LocalizedString } from '@/types/admin';
+import CategoryBar from '@/components/CategoryBar';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api/v1';
 
@@ -55,7 +56,7 @@ export default function CategoriesSection() {
   if (categories.length === 0) return null;
 
   return (
-    <div className="flex items-center gap-2 overflow-x-auto py-2 scrollbar-none">
+    <CategoryBar className="py-2">
       <Link
         href="/catalog"
         className="px-5 py-2.5 bg-[#0f172b] text-white text-xs sm:text-sm font-bold rounded-2xl whitespace-nowrap shadow-xs hover:bg-[#0f172b]/90 transition-all shrink-0"
@@ -72,6 +73,6 @@ export default function CategoriesSection() {
           {getLocalized(cat.name)}
         </Link>
       ))}
-    </div>
+    </CategoryBar>
   );
 }

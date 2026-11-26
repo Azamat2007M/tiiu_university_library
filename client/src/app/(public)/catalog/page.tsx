@@ -10,6 +10,7 @@ import { useLanguage } from '@/context/LanguageContext';
 import { useDebounce } from '@/hooks/useDebounce';
 import { Book } from '@/types/book';
 import { LocalizedString } from '@/types/admin';
+import CategoryBar from '@/components/CategoryBar';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api/v1';
 const LIMIT_PER_PAGE = 10;
@@ -172,10 +173,10 @@ function CatalogContent() {
           </div>
         </div>
 
-        <div className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none">
+        <CategoryBar className="pb-2">
           <button
             onClick={() => setSelectedCategory(null)}
-            className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition-all ${
+            className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition-all shrink-0 ${
               selectedCategory === null
                 ? 'bg-[#0f172b] text-white shadow-md'
                 : 'bg-white border border-[#FFF3E0] text-slate-600 hover:bg-[#FFF3E0]/50'
@@ -190,7 +191,7 @@ function CatalogContent() {
               <button
                 key={cat.id}
                 onClick={() => setSelectedCategory(cat.id)}
-                className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition-all ${
+                className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition-all shrink-0 ${
                   isSelected
                     ? 'bg-[#0f172b] text-white shadow-md'
                     : 'bg-white border border-[#FFF3E0] text-slate-600 hover:bg-[#FFF3E0]/50'
@@ -200,7 +201,7 @@ function CatalogContent() {
               </button>
             );
           })}
-        </div>
+        </CategoryBar>
 
         {isLoading ? (
           <div className="min-h-[40vh] flex flex-col items-center justify-center gap-3">
