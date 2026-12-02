@@ -61,7 +61,7 @@ export default function CategoriesSection() {
         href="/catalog"
         className="px-5 py-2.5 bg-[#0f172b] text-white text-xs sm:text-sm font-bold rounded-2xl whitespace-nowrap shadow-xs hover:bg-[#0f172b]/90 transition-all shrink-0"
       >
-        {t?.catalog?.allCategories || 'Barcha kategoriyalar'}
+        {t?.catalog?.allCategories || 'Barça kategoriyalar'}
       </Link>
 
       {categories.map((cat) => (

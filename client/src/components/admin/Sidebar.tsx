@@ -20,7 +20,7 @@ import {
 import { useLanguage } from '@/context/LanguageContext';
 
 const LANGUAGES = [
-  { code: 'uz', name: 'O‘zbekcha', short: 'UZ' },
+  { code: 'uz', name: 'Ōzbekça', short: 'UZ' },
   { code: 'ru', name: 'Русский', short: 'RU' },
   { code: 'en', name: 'English', short: 'EN' },
 ] as const;

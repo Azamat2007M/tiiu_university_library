@@ -371,7 +371,7 @@ export function BookModal({
                 onChange={(e) => setLanguage(e.target.value)}
                 className="w-full px-3 py-2 cursor-pointer border rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none bg-white text-sm"
               >
-                <option value="uz">O'zbekcha</option>
+                <option value="uz">Ōzbekça</option>
                 <option value="ru">Русский</option>
                 <option value="en">English</option>
               </select>
