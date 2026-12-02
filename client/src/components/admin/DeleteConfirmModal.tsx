@@ -1,6 +1,7 @@
 'use client';
 
 import { AlertTriangle, Loader2 } from 'lucide-react';
+import { useLanguage } from '@/context/LanguageContext';
 
 interface DeleteConfirmModalProps {
   isOpen: boolean;
@@ -18,11 +19,12 @@ export function DeleteConfirmModal({
   loading,
   onConfirm,
   onCancel,
-  cancelText = 'Отмена',
-  confirmText = 'Удалить',
-  title = 'Вы уверены?',
-  description = 'Это действие нельзя отменить. Пользователь будет удален из системы навсегда.',
+  cancelText,
+  confirmText,
+  title,
+  description,
 }: DeleteConfirmModalProps) {
+  const { t } = useLanguage();
   if (!isOpen) return null;
 
   return (
@@ -33,8 +35,8 @@ export function DeleteConfirmModal({
             <AlertTriangle size={24} />
           </div>
           <div>
-            <h3 className="text-lg font-bold text-slate-900">{title}</h3>
-            <p className="text-sm text-slate-500 mt-2">{description}</p>
+            <h3 className="text-lg font-bold text-slate-900">{title || t.common.confirmTitle}</h3>
+            <p className="text-sm text-slate-500 mt-2">{description || t.common.confirmDesc}</p>
           </div>
         </div>
         <div className="flex bg-slate-50 p-4 gap-3">
@@ -43,14 +45,14 @@ export function DeleteConfirmModal({
             disabled={loading}
             className="flex-1 px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition-colors"
           >
-            {cancelText}
+            {cancelText || t.common.cancel}
           </button>
           <button
             onClick={onConfirm}
             disabled={loading}
             className="flex-1 inline-flex justify-center items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-red-600 border border-transparent rounded-lg hover:bg-red-700 transition-colors disabled:opacity-50"
           >
-            {loading ? <Loader2 size={16} className="animate-spin" /> : confirmText}
+            {loading ? <Loader2 size={16} className="animate-spin" /> : confirmText || t.common.delete}
           </button>
         </div>
       </div>

@@ -40,7 +40,7 @@ export default function BookReadPage() {
   const renderText = (value: any): string => {
     if (!value) return '';
     if (typeof value === 'string' || typeof value === 'number') return String(value);
-    if (typeof value === 'object') return value[lang] || value.ru || value.uz || value.en || '';
+    if (typeof value === 'object') return value[lang] || value.uz || value.ru || value.en || '';
     return '';
   };
 
@@ -259,6 +259,7 @@ export default function BookReadPage() {
             onDocumentLoad={(total) => setTotalPages(total)}
             onPageChange={(page) => setCurrentPage(page)}
             loadingText={t.reader.loadingBook}
+            errorText={t.reader.errLoadDoc}
           />
         </div>
       </main>

@@ -13,6 +13,7 @@ interface PdfCanvasReaderProps {
   onDocumentLoad?: (totalPages: number) => void;
   onPageChange?: (page: number) => void;
   loadingText?: string;
+  errorText?: string;
 }
 
 interface PdfPageCanvasProps {
@@ -190,6 +191,7 @@ export default function PdfCanvasReader({
   onDocumentLoad,
   onPageChange,
   loadingText = 'Loading...',
+  errorText = 'Failed to load document',
 }: PdfCanvasReaderProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const sentinelRef = useRef<HTMLDivElement>(null);
@@ -260,7 +262,7 @@ export default function PdfCanvasReader({
       } catch (err) {
         if (!cancelled) {
           console.error('Failed to load PDF:', err);
-          setDocError('Не удалось загрузить документ');
+          setDocError(errorText);
         }
       } finally {
         if (!cancelled) {

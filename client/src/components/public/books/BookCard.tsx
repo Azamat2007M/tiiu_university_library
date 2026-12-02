@@ -17,7 +17,7 @@ export default function BookCard({ book }: BookCardProps) {
       return String(value);
     }
     if (typeof value === 'object' && value !== null) {
-      return value[lang] || value.ru || value.uz || value.en || '';
+      return value[lang] || value.uz || value.ru || value.en || '';
     }
     return '';
   };

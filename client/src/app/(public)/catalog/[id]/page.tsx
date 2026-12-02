@@ -31,7 +31,7 @@ export default function BookDetailPage() {
       return String(value);
     }
     if (typeof value === 'object') {
-      return value[lang] || value.ru || value.uz || value.en || '';
+      return value[lang] || value.uz || value.ru || value.en || '';
     }
     return '';
   };

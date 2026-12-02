@@ -37,13 +37,13 @@ export function BookModal({
   onSubmit,
   onSuccess,
   initialData,
-  lang = 'ru',
+  lang = 'uz',
   categories,
 }: BookModalProps) {
   const { t } = useLanguage();
   const text = t.adminBooks.modal;
 
-  const [activeLangTab, setActiveLangTab] = useState<'ru' | 'uz' | 'en'>('ru');
+  const [activeLangTab, setActiveLangTab] = useState<'uz' | 'ru' | 'en'>('uz');
 
   const [titleRu, setTitleRu] = useState('');
   const [titleUz, setTitleUz] = useState('');
@@ -80,7 +80,7 @@ export function BookModal({
     if (isOpen) {
       setErrorMsg('');
       setFileError('');
-      setActiveLangTab('ru');
+      setActiveLangTab('uz');
 
       if (initialData) {
         const tObj = initialData.title;
@@ -154,7 +154,7 @@ export function BookModal({
       }
     } catch (err: any) {
       e.target.value = '';
-      setErrorMsg(err.message || text.errGeneral || 'Ошибка при загрузке файла');
+      setErrorMsg(err.message || text.errUpload || text.errGeneral);
     } finally {
       setUploading(false);
     }
@@ -169,25 +169,25 @@ export function BookModal({
       return;
     }
 
-    if (!titleRu.trim()) {
-      setActiveLangTab('ru');
-      setErrorMsg('Укажите название книги на русском языке');
+    if (!titleUz.trim()) {
+      setActiveLangTab('uz');
+      setErrorMsg(text.errTitleUzRequired);
       return;
     }
 
-    if (!authorRu.trim()) {
-      setActiveLangTab('ru');
-      setErrorMsg('Укажите автора книги на русском языке');
+    if (!authorUz.trim()) {
+      setActiveLangTab('uz');
+      setErrorMsg(text.errAuthorUzRequired);
       return;
     }
 
     if (!categoryId) {
-      setErrorMsg('Выберите категорию');
+      setErrorMsg(text.errCategoryRequired);
       return;
     }
 
     if (!fileUrl.trim()) {
-      setErrorMsg('Загрузите файл книги или укажите ссылку на него');
+      setErrorMsg(text.errFileRequired);
       return;
     }
 
@@ -214,7 +214,7 @@ export function BookModal({
       onClose();
     } catch (err) {
       console.error(err);
-      setErrorMsg('Ошибка при сохранении книги');
+      setErrorMsg(text.errGeneral);
     } finally {
       setLoading(false);
     }
@@ -237,7 +237,7 @@ export function BookModal({
 
         <form onSubmit={handleSubmit} className="space-y-5">
           <div className="flex border-b border-slate-200 mb-4">
-            {(['ru', 'uz', 'en'] as const).map((l) => (
+            {(['uz', 'ru', 'en'] as const).map((l) => (
               <button
                 key={l}
                 type="button"
@@ -255,7 +255,7 @@ export function BookModal({
           {activeLangTab === 'ru' && (
             <div className="space-y-3">
               <div>
-                <label className="block text-xs font-semibold text-slate-600 mb-1">{text.titleRu} *</label>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">{text.titleRu}</label>
                 <input
                   type="text"
                   value={titleRu}
@@ -264,7 +264,7 @@ export function BookModal({
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-600 mb-1">{text.authorRu} *</label>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">{text.authorRu}</label>
                 <input
                   type="text"
                   value={authorRu}
@@ -287,7 +287,7 @@ export function BookModal({
           {activeLangTab === 'uz' && (
             <div className="space-y-3">
               <div>
-                <label className="block cursor-pointer text-xs font-semibold text-slate-600 mb-1">{text.titleUz}</label>
+                <label className="block cursor-pointer text-xs font-semibold text-slate-600 mb-1">{text.titleUz} *</label>
                 <input
                   type="text"
                   value={titleUz}
@@ -296,7 +296,7 @@ export function BookModal({
                 />
               </div>
               <div>
-                <label className="block cursor-pointer text-xs font-semibold text-slate-600 mb-1">{text.authorUz}</label>
+                <label className="block cursor-pointer text-xs font-semibold text-slate-600 mb-1">{text.authorUz} *</label>
                 <input
                   type="text"
                   value={authorUz}

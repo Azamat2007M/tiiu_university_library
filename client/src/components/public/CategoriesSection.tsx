@@ -23,7 +23,7 @@ export default function CategoriesSection() {
     if (!textObj) return '';
     if (typeof textObj === 'string') return textObj;
     const obj = textObj as Record<string, string>;
-    return obj[lang] || obj['ru'] || obj['uz'] || obj['en'] || Object.values(obj)[0] || '';
+    return obj[lang] || obj['uz'] || obj['ru'] || obj['en'] || Object.values(obj)[0] || '';
   };
 
   useEffect(() => {

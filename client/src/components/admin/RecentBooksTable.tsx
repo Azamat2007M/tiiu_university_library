@@ -1,8 +1,10 @@
+'use client';
+
 import Link from 'next/link';
 import { BookOpen, ArrowUpRight } from 'lucide-react';
 import { Book } from './../../types/book';
 import { getLocalizedText } from './../../services/admin';
-
+import { useLanguage } from '@/context/LanguageContext';
 
 interface RecentBooksProps {
   books: Book[];
@@ -10,15 +12,18 @@ interface RecentBooksProps {
 }
 
 export function RecentBooksTable({ books, loading }: RecentBooksProps) {
+  const { lang, t } = useLanguage();
+  const dashText = t.adminDashboard;
+
   return (
     <div className="bg-white rounded-xl border border-slate-200/80 shadow-sm p-6">
       <div className="flex items-center justify-between mb-4">
-        <h2 className="text-base font-semibold text-slate-900">Недавно добавленные книги</h2>
+        <h2 className="text-base font-semibold text-slate-900">{dashText.recentBooks}</h2>
         <Link
           href="/admin/books"
           className="text-xs font-medium text-blue-600 hover:text-blue-700 flex items-center gap-1"
         >
-          Все книги <ArrowUpRight size={14} />
+          {dashText.allBooks} <ArrowUpRight size={14} />
         </Link>
       </div>
 
@@ -29,7 +34,7 @@ export function RecentBooksTable({ books, loading }: RecentBooksProps) {
           ))}
         </div>
       ) : books.length === 0 ? (
-        <div className="text-center py-8 text-sm text-slate-500">Книги пока не добавлены</div>
+        <div className="text-center py-8 text-sm text-slate-500">{dashText.noBooks}</div>
       ) : (
         <div className="space-y-2">
           {books.slice(0, 5).map((book) => (
@@ -43,10 +48,10 @@ export function RecentBooksTable({ books, loading }: RecentBooksProps) {
                 </div>
                 <div>
                   <p className="text-sm font-medium text-slate-800 line-clamp-1">
-                    {getLocalizedText(book.title)}
+                    {getLocalizedText(book.title, lang)}
                   </p>
                   <p className="text-xs text-slate-500">
-                    {getLocalizedText(book.author)}
+                    {getLocalizedText(book.author, lang)}
                   </p>
                 </div>
               </div>

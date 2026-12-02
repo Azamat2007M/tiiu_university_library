@@ -3,8 +3,11 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Cookies from 'js-cookie';
+import { useLanguage } from '@/context/LanguageContext';
 
 export default function AdminLoginPage() {
+  const { t } = useLanguage();
+  const loginText = t.adminLogin;
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -28,7 +31,7 @@ export default function AdminLoginPage() {
       const data = await res.json();
 
       if (!res.ok) {
-        throw new Error(data.detail || 'Неверный email или пароль');
+        throw new Error(data.detail || loginText.errInvalid);
       }
 
       Cookies.set('access_token', data.access_token, { expires: 7, path: '/' });
@@ -46,7 +49,7 @@ export default function AdminLoginPage() {
     <div className="flex min-h-screen items-center justify-center bg-gray-100 p-4">
       <div className="w-full max-w-md rounded-xl bg-white p-8 shadow-md">
         <h2 className="mb-6 text-center text-2xl font-bold text-gray-800">
-          Вход в Панель Управления
+          {loginText.title}
         </h2>
 
         {error && (
@@ -57,7 +60,7 @@ export default function AdminLoginPage() {
 
         <form onSubmit={handleLogin} className="space-y-4">
           <div>
-            <label className="block text-sm font-medium text-gray-700">Email</label>
+            <label className="block text-sm font-medium text-gray-700">{loginText.emailLabel}</label>
             <input
               type="email"
               required
@@ -69,7 +72,7 @@ export default function AdminLoginPage() {
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700">Пароль</label>
+            <label className="block text-sm font-medium text-gray-700">{loginText.passwordLabel}</label>
             <input
               type="password"
               required
@@ -85,7 +88,7 @@ export default function AdminLoginPage() {
             disabled={loading}
             className="w-full rounded-md bg-blue-600 py-2 text-white transition hover:bg-blue-700 disabled:bg-gray-400"
           >
-            {loading ? 'Вход...' : 'Войти'}
+            {loading ? loginText.submitting : loginText.submit}
           </button>
         </form>
       </div>

@@ -7,7 +7,7 @@ export function cn(...inputs: ClassValue[]) {
 
 export function getLocalizedText(
   value: any,
-  lang: 'ru' | 'uz' | 'en' = 'ru'
+  lang: 'ru' | 'uz' | 'en' = 'uz'
 ): string {
   if (!value) return '';
 
@@ -16,7 +16,7 @@ export function getLocalizedText(
   }
 
   if (typeof value === 'object') {
-    return value[lang] || value.ru || value.uz || value.en || '';
+    return value[lang] || value.uz || value.ru || value.en || '';
   }
 
   return String(value);

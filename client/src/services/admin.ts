@@ -265,9 +265,9 @@ export const adminApi = {
 
 export function getLocalizedText(
   value: LocalizedString | string | undefined | null,
-  lang: 'ru' | 'uz' | 'en' = 'ru'
+  lang: 'ru' | 'uz' | 'en' = 'uz'
 ): string {
   if (!value) return '';
   if (typeof value === 'string') return value;
-  return value[lang] || value.ru || value.uz || value.en || '';
+  return value[lang] || value.uz || value.ru || value.en || '';
 }

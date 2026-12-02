@@ -22,10 +22,10 @@ const deleteModalTranslations = {
     deleteBtn: 'Удалить',
   },
   uz: {
-    title: 'Slaydni o‘chirish',
-    confirmText: 'Ushbu slaydni o‘chirishga ishonchingiz komilmi?',
-    cancelBtn: 'Bekor qilish',
-    deleteBtn: 'O‘chirish',
+    title: 'Slaydni ōçiriş',
+    confirmText: 'Uşbu slaydni ōçirişga işonçingiz komilmi?',
+    cancelBtn: 'Bekor qiliş',
+    deleteBtn: 'Ōçiriş',
   },
   en: {
     title: 'Delete Slide',
@@ -36,8 +36,8 @@ const deleteModalTranslations = {
 };
 
 export default function HeroSlidesPage() {
-  const { lang = 'ru' } = useLanguage();
-  const currentLang = (lang as 'ru' | 'uz' | 'en') || 'ru';
+  const { lang = 'uz' } = useLanguage();
+  const currentLang = (lang as 'ru' | 'uz' | 'en') || 'uz';
   const dict = dictionaries[currentLang] || ru;
   const t = dict.adminHero;
   const deleteT = deleteModalTranslations[currentLang] || deleteModalTranslations.ru;
