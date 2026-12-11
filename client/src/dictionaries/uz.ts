@@ -127,6 +127,17 @@ export const uz: typeof ru = {
       categoriesSub: "Faol bōlimlar",
       heroSlides: "Asosiy slaydlar",
       heroSlidesSub: "Boş sahifa bannerlari",
+      onlineNow: "Hozir onlayn",
+      onlineNowSub: "Faol kitobxonlar",
+    },
+    charts: {
+      categoryDistribution: "Kitoblarning kategoriyalar bōyiça taqsimoti",
+      categoryTotal: "Jami",
+      booksUnit: "ta",
+      noCategories: "Kategoriyalar bōyiça ma’lumot yōq",
+      dailyVisits: "Kutubxonaga kunlik taşriflar",
+      visitors: "Taşrif buyuruvçilar",
+      booksByLanguage: "Naşr tillari bōyiça kitoblar",
     },
   },
   adminBooks: {

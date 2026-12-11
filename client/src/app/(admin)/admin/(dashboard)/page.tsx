@@ -2,12 +2,13 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { BookOpen, Bookmark, Image as ImageIcon, Plus, RefreshCw } from 'lucide-react';
-import { adminApi } from '@/services/admin';
+import { BookOpen, Bookmark, Image as ImageIcon, Users, Plus, RefreshCw } from 'lucide-react';
+import { adminApi, AdminStats } from '@/services/admin';
 import { Book } from './../../../../types/book';
 import { StatCard } from '@/components/admin/StatCard';
 import { RecentBooksTable } from '@/components/admin/RecentBooksTable';
 import { SystemStatusCard } from '@/components/admin/SystemStatusCard';
+import { DashboardCharts } from '@/components/admin/DashboardCharts';
 import { useLanguage } from '@/context/LanguageContext';
 
 export default function AdminDashboardPage() {
@@ -15,36 +16,24 @@ export default function AdminDashboardPage() {
   const dashText = t.dashboard;
 
   const [loading, setLoading] = useState(true);
-  const [stats, setStats] = useState({
-    booksCount: 0,
-    categoriesCount: 0,
-    slidesCount: 0,
-  });
+  const [stats, setStats] = useState<AdminStats | null>(null);
   const [recentBooks, setRecentBooks] = useState<Book[]>([]);
   const [isOnline, setIsOnline] = useState(true);
 
   const loadData = async () => {
     setLoading(true);
     try {
-      const [books, categories, slides, online] = await Promise.allSettled([
-        adminApi.getBooks(),
-        adminApi.getCategories(),
-        adminApi.getHeroSlides(),
+      const [statsRes, booksRes, onlineRes] = await Promise.allSettled([
+        adminApi.getStats(),
+        adminApi.getBooks({ limit: 5 }),
         adminApi.checkHealth(),
       ]);
 
-      const booksData = books.status === 'fulfilled' ? books.value : [];
-      const categoriesData = categories.status === 'fulfilled' ? categories.value : [];
-      const slidesData = slides.status === 'fulfilled' ? slides.value : [];
-
-      setStats({
-        booksCount: booksData.length,
-        categoriesCount: categoriesData.length,
-        slidesCount: slidesData.length,
-      });
-
-      setRecentBooks(booksData);
-      setIsOnline(online.status === 'fulfilled' ? online.value : false);
+      if (statsRes.status === 'fulfilled') {
+        setStats(statsRes.value);
+      }
+      setRecentBooks(booksRes.status === 'fulfilled' ? booksRes.value : []);
+      setIsOnline(onlineRes.status === 'fulfilled' ? onlineRes.value : false);
     } catch (err) {
       console.error('Ошибка загрузки данных дашборда:', err);
     } finally {
@@ -86,29 +75,39 @@ export default function AdminDashboardPage() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
         <StatCard
           title={dashText.stats.totalBooks}
-          value={stats.booksCount}
+          value={stats?.total_books ?? 0}
           subtitle={dashText.stats.totalBooksSub}
           icon={BookOpen}
           loading={loading}
         />
         <StatCard
           title={dashText.stats.categories}
-          value={stats.categoriesCount}
+          value={stats?.total_categories ?? 0}
           subtitle={dashText.stats.categoriesSub}
           icon={Bookmark}
           loading={loading}
         />
         <StatCard
           title={dashText.stats.heroSlides}
-          value={stats.slidesCount}
+          value={stats?.total_hero_slides ?? 0}
           subtitle={dashText.stats.heroSlidesSub}
           icon={ImageIcon}
           loading={loading}
         />
+        <StatCard
+          title={dashText.stats.onlineNow}
+          value={stats?.online_now ?? 1}
+          subtitle={dashText.stats.onlineNowSub}
+          icon={Users}
+          loading={loading}
+          isLive
+        />
       </div>
+
+      <DashboardCharts stats={stats} loading={loading} />
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <RecentBooksTable books={recentBooks} loading={loading} />

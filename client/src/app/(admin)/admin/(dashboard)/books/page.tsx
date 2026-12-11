@@ -446,9 +446,12 @@ export default function BooksPage() {
         onClose={() => setIsModalOpen(false)}
         onSubmit={async (data: BookPayload) => {
           if (editingBook) {
-            await adminApi.updateBook(editingBook.id, data);
+            const updated = await adminApi.updateBook(editingBook.id, data);
+            setBooks((prev) => prev.map((b) => (b.id === updated.id ? updated : b)));
           } else {
-            await adminApi.createBook(data);
+            const created = await adminApi.createBook(data);
+            setBooks((prev) => [created, ...prev]);
+            setCurrentPage(1);
           }
           fetchBooks();
         }}

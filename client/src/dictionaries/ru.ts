@@ -125,6 +125,17 @@ export const ru = {
       categoriesSub: "Активные разделы",
       heroSlides: "Герой-слайды",
       heroSlidesSub: "Баннеры главной страницы",
+      onlineNow: "Онлайн сейчас",
+      onlineNowSub: "Активные читатели",
+    },
+    charts: {
+      categoryDistribution: "Распределение книг по категориям",
+      categoryTotal: "Всего",
+      booksUnit: "кн.",
+      noCategories: "Нет данных по категориям",
+      dailyVisits: "Посещаемость библиотеки по дням",
+      visitors: "Посетители",
+      booksByLanguage: "Книги по языкам издания",
     },
   },
   adminBooks: {

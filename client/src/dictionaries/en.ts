@@ -127,6 +127,17 @@ export const en: typeof ru = {
       categoriesSub: "Active sections",
       heroSlides: "Hero slides",
       heroSlidesSub: "Homepage banners",
+      onlineNow: "Online now",
+      onlineNowSub: "Active readers",
+    },
+    charts: {
+      categoryDistribution: "Books by Category",
+      categoryTotal: "Total",
+      booksUnit: "books",
+      noCategories: "No category data",
+      dailyVisits: "Daily Library Visits",
+      visitors: "Visitors",
+      booksByLanguage: "Books by Language",
     },
   },
   adminBooks: {

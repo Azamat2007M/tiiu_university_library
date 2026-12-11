@@ -108,6 +108,26 @@ export function getCurrentAdminId(): number | null {
   }
 }
 
+export interface AdminStats {
+  total_books: number;
+  total_categories: number;
+  total_hero_slides: number;
+  books_by_category: {
+    category_id: number;
+    name: LocalizedString;
+    count: number;
+  }[];
+  books_by_language: {
+    language: string;
+    count: number;
+  }[];
+  online_now: number;
+  daily_visits: {
+    date: string;
+    visitors: number;
+  }[];
+}
+
 export const adminApi = {
   getBooks: (params?: GetBooksParams): Promise<Book[]> => {
     const query = new URLSearchParams();
@@ -261,6 +281,8 @@ export const adminApi = {
       return false;
     }
   },
+
+  getStats: (): Promise<AdminStats> => fetchWithAuth('/admin/stats'),
 };
 
 export function getLocalizedText(

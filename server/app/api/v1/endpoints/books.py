@@ -47,7 +47,7 @@ async def get_books(
     if language:
         query = query.where(Book.language == language)
 
-    query = query.offset(skip).limit(limit)
+    query = query.order_by(Book.id.desc()).offset(skip).limit(limit)
     
     result = await db.execute(query)
     return result.scalars().all()
