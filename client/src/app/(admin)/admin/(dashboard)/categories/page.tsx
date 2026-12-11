@@ -51,8 +51,8 @@ export default function CategoriesPage() {
   const openDeleteModal = async (category: Category) => {
     setCategoryToDelete(category);
     try {
-      const books = await adminApi.getBooks();
-      const hasBooks = books.some((book: any) => book.category_id === category.id || book.categoryId === category.id);
+      const books = await adminApi.getBooks({ category_id: category.id, limit: 1 });
+      const hasBooks = books.length > 0;
       
       if (hasBooks) {
         setDeleteModalState('error');

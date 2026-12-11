@@ -1,6 +1,6 @@
 from typing import List, Optional
-from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlalchemy import or_, cast, String
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
+from sqlalchemy import or_, cast, String, func
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
 from sqlalchemy.orm import selectinload
@@ -17,19 +17,20 @@ router = APIRouter()
 
 @router.get("/", response_model=List[BookResponse])
 async def get_books(
+    response: Response,
     category_id: Optional[int] = None,
     language: Optional[str] = None,
     popular: Optional[bool] = Query(None),
     search: Optional[str] = Query(None, description="Поисковый запрос (название или автор)"),
-    skip: int = 0,
-    limit: int = 20,
+    skip: int = Query(0, ge=0),
+    limit: int = Query(20, ge=1),
     db: AsyncSession = Depends(get_db)
 ):
-    query = select(Book).options(selectinload(Book.category))
+    filters = []
 
     if search and search.strip():
         search_pattern = f"%{search.strip()}%"
-        query = query.where(
+        filters.append(
             or_(
                 cast(Book.title, String).ilike(search_pattern),
                 cast(Book.author, String).ilike(search_pattern)
@@ -38,17 +39,26 @@ async def get_books(
 
     if popular:
         if hasattr(Book, "is_bestseller"):
-            query = query.where(Book.is_bestseller == True)
+            filters.append(Book.is_bestseller == True)
         elif hasattr(Book, "is_popular"):
-            query = query.where(Book.is_popular == True)
+            filters.append(Book.is_popular == True)
 
     if category_id:
-        query = query.where(Book.category_id == category_id)
+        filters.append(Book.category_id == category_id)
     if language:
-        query = query.where(Book.language == language)
+        filters.append(Book.language == language)
 
+    count_query = select(func.count(Book.id))
+    if filters:
+        count_query = count_query.where(*filters)
+    total = await db.scalar(count_query) or 0
+    response.headers["X-Total-Count"] = str(total)
+
+    query = select(Book).options(selectinload(Book.category))
+    if filters:
+        query = query.where(*filters)
     query = query.order_by(Book.id.desc()).offset(skip).limit(limit)
-    
+
     result = await db.execute(query)
     return result.scalars().all()
 

@@ -1,8 +1,8 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Plus, Trash2, Search, RefreshCw, BookOpen, Edit2, FileText, AlertTriangle, ChevronLeft, ChevronRight } from 'lucide-react';
-import { adminApi, getLocalizedText, BookPayload } from '@/services/admin';
+import { adminApi, getLocalizedText, BookPayload, GetBooksParams } from '@/services/admin';
 import { Book } from '@/types/book';
 import { Category } from '@/types/category';
 import { HeroSlide } from '@/types/admin';
@@ -71,12 +71,14 @@ export default function BooksPage() {
   const pagT = paginationTranslations[currentLang] || paginationTranslations.ru;
 
   const [books, setBooks] = useState<Book[]>([]);
+  const [totalBooks, setTotalBooks] = useState(0);
   const [categories, setCategories] = useState<Category[]>([]);
   const [heroSlides, setHeroSlides] = useState<HeroSlide[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [currentPage, setCurrentPage] = useState(1);
+  const latestRequestId = useRef(0);
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingBook, setEditingBook] = useState<Book | null>(null);
@@ -103,15 +105,13 @@ export default function BooksPage() {
     fetchInitialData();
   }, []);
 
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [debouncedSearch, selectedCategory]);
-
-  const fetchBooks = async () => {
+  const fetchBooks = useCallback(async () => {
+    const requestId = ++latestRequestId.current;
     setLoading(true);
     try {
-      const params: Record<string, any> = {
-        limit: 200,
+      const params: GetBooksParams = {
+        skip: (currentPage - 1) * PAGE_SIZE,
+        limit: PAGE_SIZE,
       };
 
       if (debouncedSearch.trim()) {
@@ -122,31 +122,28 @@ export default function BooksPage() {
         params.category_id = selectedCategory;
       }
 
-      const response = await adminApi.getBooks(params);
+      const { items, total } = await adminApi.getBooksPaginated(params);
 
-      let list: Book[] = [];
-      const res = response as any;
-
-      if (Array.isArray(res)) {
-        list = res;
-      } else if (res && Array.isArray(res.items)) {
-        list = res.items;
-      } else if (res && Array.isArray(res.books)) {
-        list = res.books;
+      if (requestId === latestRequestId.current) {
+        setBooks(items);
+        setTotalBooks(total);
       }
-
-      setBooks(list);
     } catch (err) {
       console.error('Ошибка при загрузке книг:', err);
-      setBooks([]);
+      if (requestId === latestRequestId.current) {
+        setBooks([]);
+        setTotalBooks(0);
+      }
     } finally {
-      setLoading(false);
+      if (requestId === latestRequestId.current) {
+        setLoading(false);
+      }
     }
-  };
+  }, [currentPage, debouncedSearch, selectedCategory]);
 
   useEffect(() => {
     fetchBooks();
-  }, [debouncedSearch, selectedCategory]);
+  }, [fetchBooks]);
 
   const handleOpenDeleteModal = (book: Book) => {
     const isLinked = heroSlides.some((slide: any) => {
@@ -170,8 +167,12 @@ export default function BooksPage() {
     setIsDeleting(true);
     try {
       await adminApi.deleteBook(deleteCandidateBook.id);
-      setBooks((prev) => prev.filter((b) => b.id !== deleteCandidateBook.id));
       setDeleteCandidateBook(null);
+      if (books.length === 1 && currentPage > 1) {
+        setCurrentPage((prev) => prev - 1);
+      } else {
+        await fetchBooks();
+      }
     } catch (err: any) {
       console.error('Ошибка удаления книги:', err);
       alert(err.message || text.deleteError);
@@ -190,25 +191,9 @@ export default function BooksPage() {
     setIsModalOpen(true);
   };
 
-  const filteredBooks = books.filter((book) => {
-    const titleText = getLocalizedText(book.title, lang).toLowerCase();
-    const authorText = getLocalizedText(book.author, lang).toLowerCase();
-    const query = debouncedSearch.toLowerCase().trim();
-
-    const matchesSearch =
-      !query || titleText.includes(query) || authorText.includes(query);
-
-    const matchesCategory =
-      selectedCategory === 'all' ||
-      book.category_id?.toString() === selectedCategory ||
-      book.category?.id?.toString() === selectedCategory;
-
-    return matchesSearch && matchesCategory;
-  });
-
-  const totalPages = Math.ceil(filteredBooks.length / PAGE_SIZE) || 1;
+  const totalPages = Math.ceil(totalBooks / PAGE_SIZE) || 1;
   const startIndex = (currentPage - 1) * PAGE_SIZE;
-  const currentBooks = filteredBooks.slice(startIndex, startIndex + PAGE_SIZE);
+  const currentBooks = books;
 
   const getPaginationRange = () => {
     const delta = 1;
@@ -272,13 +257,19 @@ export default function BooksPage() {
             type="text"
             placeholder={text.searchPlaceholder}
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setCurrentPage(1);
+            }}
             className="w-full pl-10 pr-4 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 text-slate-800"
           />
         </div>
         <select
           value={selectedCategory}
-          onChange={(e) => setSelectedCategory(e.target.value)}
+          onChange={(e) => {
+            setSelectedCategory(e.target.value);
+            setCurrentPage(1);
+          }}
           className="w-full cursor-pointer sm:w-56 px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 text-slate-800 bg-white"
         >
           <option value="all">{text.allCategories}</option>
@@ -297,7 +288,7 @@ export default function BooksPage() {
               <div key={n} className="h-12 bg-slate-100 animate-pulse rounded-lg" />
             ))}
           </div>
-        ) : filteredBooks.length === 0 ? (
+        ) : currentBooks.length === 0 ? (
           <div className="text-center py-12 text-slate-500 text-sm">
             {search || selectedCategory !== 'all' ? text.emptySearch : text.emptyData}
           </div>
@@ -379,14 +370,14 @@ export default function BooksPage() {
               </table>
             </div>
 
-            {filteredBooks.length > PAGE_SIZE && (
+            {totalBooks > PAGE_SIZE && (
               <div className="px-6 py-4 border-t border-slate-100 bg-slate-50/50 flex flex-col sm:flex-row items-center justify-between gap-4">
                 <div className="text-xs text-slate-500 font-medium">
                   {pagT.showing} <span className="font-semibold text-slate-700">{startIndex + 1}</span>–
                   <span className="font-semibold text-slate-700">
-                    {Math.min(startIndex + PAGE_SIZE, filteredBooks.length)}
+                    {Math.min(startIndex + PAGE_SIZE, totalBooks)}
                   </span>{' '}
-                  {pagT.of} <span className="font-semibold text-slate-700">{filteredBooks.length}</span> {pagT.books}
+                  {pagT.of} <span className="font-semibold text-slate-700">{totalBooks}</span> {pagT.books}
                 </div>
 
                 <div className="flex items-center gap-1.5">

@@ -128,36 +128,80 @@ export interface AdminStats {
   }[];
 }
 
+export interface PaginatedBooksResponse {
+  items: Book[];
+  total: number;
+}
+
+function buildBooksEndpoint(params?: GetBooksParams): string {
+  const query = new URLSearchParams();
+
+  if (params) {
+    if (params.search && params.search.trim() !== '') {
+      query.append('search', params.search.trim());
+    }
+    if (params.limit !== undefined && params.limit !== null) {
+      query.append('limit', String(params.limit));
+    }
+    const skipValue = params.skip ?? params.offset;
+    if (skipValue !== undefined && skipValue !== null) {
+      query.append('skip', String(skipValue));
+    }
+    if (params.category_id !== undefined && params.category_id !== null && params.category_id !== 'all') {
+      query.append('category_id', String(params.category_id));
+    }
+    if (params.language) {
+      query.append('language', params.language);
+    }
+    if (params.popular) {
+      query.append('popular', 'true');
+    }
+  }
+
+  const queryString = query.toString();
+  return `/books${queryString ? `?${queryString}` : ''}`;
+}
+
 export const adminApi = {
   getBooks: (params?: GetBooksParams): Promise<Book[]> => {
-    const query = new URLSearchParams();
+    return fetchWithAuth(buildBooksEndpoint(params));
+  },
 
-    if (params) {
-      if (params.search && params.search.trim() !== '') {
-        query.append('search', params.search.trim());
-      }
-      if (params.limit !== undefined && params.limit !== null) {
-        query.append('limit', String(params.limit));
-      }
-      const skipValue = params.skip ?? params.offset;
-      if (skipValue !== undefined && skipValue !== null) {
-        query.append('skip', String(skipValue));
-      }
-      if (params.category_id !== undefined && params.category_id !== null && params.category_id !== 'all') {
-        query.append('category_id', String(params.category_id));
-      }
-      if (params.language) {
-        query.append('language', params.language);
-      }
-      if (params.popular) {
-        query.append('popular', 'true');
-      }
+  getBooksPaginated: async (params?: GetBooksParams): Promise<PaginatedBooksResponse> => {
+    const token = Cookies.get('access_token');
+    const headers = new Headers();
+    if (token) {
+      headers.set('Authorization', `Bearer ${token}`);
+    }
+    headers.set('Content-Type', 'application/json');
+
+    const response = await fetch(`${BASE_URL}${buildBooksEndpoint(params)}`, { headers });
+
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({}));
+      throw new Error(
+        typeof errorData.detail === 'string'
+          ? errorData.detail
+          : JSON.stringify(errorData.detail) || `API Error: ${response.status}`
+      );
     }
 
-    const queryString = query.toString();
-    const endpoint = `/books${queryString ? `?${queryString}` : ''}`;
+    const data = await response.json();
+    const items: Book[] = Array.isArray(data)
+      ? data
+      : data?.items || data?.books || [];
+    const totalHeader = response.headers.get('X-Total-Count');
+    const parsedTotal =
+      totalHeader !== null
+        ? Number(totalHeader)
+        : typeof data?.total === 'number'
+          ? data.total
+          : items.length;
 
-    return fetchWithAuth(endpoint);
+    return {
+      items,
+      total: Number.isFinite(parsedTotal) ? parsedTotal : items.length,
+    };
   },
 
   createBook: (data: BookPayload): Promise<Book> => {

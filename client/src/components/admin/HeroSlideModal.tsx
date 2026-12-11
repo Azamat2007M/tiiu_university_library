@@ -66,38 +66,19 @@ export function HeroSlideModal({
       setIsLoadingBooks(true);
       try {
         const queryTerm = debouncedSearch.trim();
-        const params: any = { limit: 10 };
+        const params: any = { limit: 20 };
         if (queryTerm) {
           params.search = queryTerm;
-          params.q = queryTerm;
-          params.query = queryTerm;
         }
 
         const response: any = await adminApi.getBooks(params);
 
         if (!isCancelled) {
-          let booksArray: Book[] = Array.isArray(response)
+          const booksArray: Book[] = Array.isArray(response)
             ? response
             : response?.items || response?.data || [];
 
-          if (queryTerm) {
-            const lowerQuery = queryTerm.toLowerCase();
-            booksArray = booksArray.filter((book) => {
-              const titleRu = (typeof book.title === 'string' ? book.title : book.title?.ru) || '';
-              const titleUz = (typeof book.title === 'object' ? book.title?.uz : '') || '';
-              const titleEn = (typeof book.title === 'object' ? book.title?.en : '') || '';
-              const authorRu = (typeof book.author === 'string' ? book.author : book.author?.ru) || '';
-
-              return (
-                titleRu.toLowerCase().includes(lowerQuery) ||
-                titleUz.toLowerCase().includes(lowerQuery) ||
-                titleEn.toLowerCase().includes(lowerQuery) ||
-                authorRu.toLowerCase().includes(lowerQuery)
-              );
-            });
-          }
-
-          setFoundBooks(booksArray.slice(0, 10));
+          setFoundBooks(booksArray.slice(0, 20));
         }
       } catch (err) {
         console.error('Error fetching books:', err);
