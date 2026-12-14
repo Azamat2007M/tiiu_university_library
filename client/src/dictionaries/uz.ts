@@ -196,6 +196,8 @@ export const uz: typeof ru = {
       errUpload: "Faylni yuklaşda xatolik",
       errFileSize: "Fayl hajmi 15 MB dan oşmasligi kerak",
       errCoverSize: "Rasm hajmi 3 MB dan oşmasligi kerak",
+      errTranslateEmpty: "Tarjima qiliş uçun avval kamida bitta maydonni töldiring",
+      errTranslateFailed: "Tarjima xizmati vaqtinça band. Bir neça soniyadan söng qayta urinib köring",
     },
   },
   adminHero: {

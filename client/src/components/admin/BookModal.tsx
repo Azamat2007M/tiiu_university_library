@@ -167,30 +167,22 @@ export function BookModal({
     ru: {
       btn: 'Автоперевод',
       loading: 'Перевод...',
-      empty: 'Заполните хотя бы одно поле на текущем языке для перевода',
       success: 'Поля переведены на остальные языки',
-      error: 'Не удалось выполнить автоперевод',
     },
     uz: {
       btn: 'Avto-tarjima',
       loading: 'Tarjima...',
-      empty: 'Tarjima qiliş uçun joriy tilda kamida bitta maydonni töldiring',
       success: 'Maydonlar boşqa tillarga tarjima qilindi',
-      error: 'Avto-tarjima qilişda xatolik yuz berdi',
     },
     en: {
       btn: 'Auto-translate',
       loading: 'Translating...',
-      empty: 'Fill in at least one field in the current language to translate',
       success: 'Fields translated to the other languages',
-      error: 'Failed to auto-translate fields',
     },
   }[lang] || {
     btn: 'Auto-translate',
     loading: 'Translating...',
-    empty: 'Fill in at least one field in the current language to translate',
     success: 'Fields translated to the other languages',
-    error: 'Failed to auto-translate fields',
   };
 
   const handleAutoTranslate = async () => {
@@ -202,8 +194,8 @@ export function BookModal({
       activeLangTab === 'uz' ? descUz : activeLangTab === 'ru' ? descRu : descEn;
 
     if (!currentTitle.trim() && !currentAuthor.trim() && !currentDesc.trim()) {
-      setErrorMsg(translateLabels.empty);
-      toast.warning(translateLabels.empty);
+      setErrorMsg(text.errTranslateEmpty);
+      toast.warning(text.errTranslateEmpty);
       return;
     }
 
@@ -235,10 +227,9 @@ export function BookModal({
       }
 
       toast.success(translateLabels.success);
-    } catch (err: any) {
-      const msg = err?.message || translateLabels.error;
-      setErrorMsg(msg);
-      toast.error(msg);
+    } catch {
+      setErrorMsg(text.errTranslateFailed);
+      toast.error(text.errTranslateFailed);
     } finally {
       setTranslating(false);
     }

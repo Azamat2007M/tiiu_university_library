@@ -196,6 +196,8 @@ export const en: typeof ru = {
       errUpload: "Error uploading file",
       errFileSize: "File size must not exceed 15 MB",
       errCoverSize: "Image size must not exceed 3 MB",
+      errTranslateEmpty: "Fill in at least one field in the current language to translate",
+      errTranslateFailed: "Translation service is temporarily busy. Please try again in a few seconds",
     },
   },
   adminHero: {
