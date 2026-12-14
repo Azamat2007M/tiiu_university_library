@@ -22,10 +22,10 @@ const deleteModalTranslations = {
     deleteBtn: 'Удалить',
   },
   uz: {
-    title: 'Slaydni ōçiriş',
-    confirmText: 'Uşbu slaydni ōçirişga işonçingiz komilmi?',
+    title: 'Slaydni öçiriş',
+    confirmText: 'Uşbu slaydni öçirişga işonçingiz komilmi?',
     cancelBtn: 'Bekor qiliş',
-    deleteBtn: 'Ōçiriş',
+    deleteBtn: 'Öçiriş',
   },
   en: {
     title: 'Delete Slide',

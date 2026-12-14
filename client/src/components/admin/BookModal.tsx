@@ -1,6 +1,8 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import { Languages, Loader2 } from 'lucide-react';
+import { toast } from 'sonner';
 import { Book } from '../../types/book';
 import { adminApi, getLocalizedText } from '../../services/admin';
 import { useLanguage } from '../../context/LanguageContext';
@@ -70,6 +72,7 @@ export function BookModal({
   const [uploadingFile, setUploadingFile] = useState(false);
 
   const [loading, setLoading] = useState(false);
+  const [translating, setTranslating] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [fileError, setFileError] = useState('');
 
@@ -160,6 +163,87 @@ export function BookModal({
     }
   };
 
+  const translateLabels = {
+    ru: {
+      btn: 'Автоперевод',
+      loading: 'Перевод...',
+      empty: 'Заполните хотя бы одно поле на текущем языке для перевода',
+      success: 'Поля переведены на остальные языки',
+      error: 'Не удалось выполнить автоперевод',
+    },
+    uz: {
+      btn: 'Avto-tarjima',
+      loading: 'Tarjima...',
+      empty: 'Tarjima qiliş uçun joriy tilda kamida bitta maydonni töldiring',
+      success: 'Maydonlar boşqa tillarga tarjima qilindi',
+      error: 'Avto-tarjima qilişda xatolik yuz berdi',
+    },
+    en: {
+      btn: 'Auto-translate',
+      loading: 'Translating...',
+      empty: 'Fill in at least one field in the current language to translate',
+      success: 'Fields translated to the other languages',
+      error: 'Failed to auto-translate fields',
+    },
+  }[lang] || {
+    btn: 'Auto-translate',
+    loading: 'Translating...',
+    empty: 'Fill in at least one field in the current language to translate',
+    success: 'Fields translated to the other languages',
+    error: 'Failed to auto-translate fields',
+  };
+
+  const handleAutoTranslate = async () => {
+    const currentTitle =
+      activeLangTab === 'uz' ? titleUz : activeLangTab === 'ru' ? titleRu : titleEn;
+    const currentAuthor =
+      activeLangTab === 'uz' ? authorUz : activeLangTab === 'ru' ? authorRu : authorEn;
+    const currentDesc =
+      activeLangTab === 'uz' ? descUz : activeLangTab === 'ru' ? descRu : descEn;
+
+    if (!currentTitle.trim() && !currentAuthor.trim() && !currentDesc.trim()) {
+      setErrorMsg(translateLabels.empty);
+      toast.warning(translateLabels.empty);
+      return;
+    }
+
+    setTranslating(true);
+    setErrorMsg('');
+
+    try {
+      const res = await adminApi.translateBookFields({
+        source_lang: activeLangTab,
+        title: currentTitle,
+        author: currentAuthor,
+        description: currentDesc,
+      });
+
+      if (currentTitle.trim()) {
+        if (activeLangTab !== 'uz') setTitleUz(res.title.uz);
+        if (activeLangTab !== 'ru') setTitleRu(res.title.ru);
+        if (activeLangTab !== 'en') setTitleEn(res.title.en);
+      }
+      if (currentAuthor.trim()) {
+        if (activeLangTab !== 'uz') setAuthorUz(res.author.uz);
+        if (activeLangTab !== 'ru') setAuthorRu(res.author.ru);
+        if (activeLangTab !== 'en') setAuthorEn(res.author.en);
+      }
+      if (currentDesc.trim()) {
+        if (activeLangTab !== 'uz') setDescUz(res.description.uz);
+        if (activeLangTab !== 'ru') setDescRu(res.description.ru);
+        if (activeLangTab !== 'en') setDescEn(res.description.en);
+      }
+
+      toast.success(translateLabels.success);
+    } catch (err: any) {
+      const msg = err?.message || translateLabels.error;
+      setErrorMsg(msg);
+      toast.error(msg);
+    } finally {
+      setTranslating(false);
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg('');
@@ -236,21 +320,36 @@ export function BookModal({
         )}
 
         <form onSubmit={handleSubmit} className="space-y-5">
-          <div className="flex border-b border-slate-200 mb-4">
-            {(['uz', 'ru', 'en'] as const).map((l) => (
-              <button
-                key={l}
-                type="button"
-                onClick={() => setActiveLangTab(l)}
-                className={`px-4 py-2 cursor-pointer font-medium text-sm border-b-2 transition-colors ${
-                  activeLangTab === l
-                    ? 'border-indigo-600 text-indigo-600 font-bold'
-                    : 'border-transparent text-slate-500 hover:text-slate-800'
-                }`}
-              >
-                {l === 'ru' ? text.tabRu : l === 'uz' ? text.tabUz : text.tabEn}
-              </button>
-            ))}
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 mb-4 pb-1">
+            <div className="flex">
+              {(['uz', 'ru', 'en'] as const).map((l) => (
+                <button
+                  key={l}
+                  type="button"
+                  onClick={() => setActiveLangTab(l)}
+                  className={`px-4 py-2 cursor-pointer font-medium text-sm border-b-2 -mb-[5px] transition-colors ${
+                    activeLangTab === l
+                      ? 'border-indigo-600 text-indigo-600 font-bold'
+                      : 'border-transparent text-slate-500 hover:text-slate-800'
+                  }`}
+                >
+                  {l === 'ru' ? text.tabRu : l === 'uz' ? text.tabUz : text.tabEn}
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              onClick={handleAutoTranslate}
+              disabled={translating || loading}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-lg transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {translating ? (
+                <Loader2 size={14} className="animate-spin" />
+              ) : (
+                <Languages size={14} />
+              )}
+              <span>{translating ? translateLabels.loading : translateLabels.btn}</span>
+            </button>
           </div>
           {activeLangTab === 'ru' && (
             <div className="space-y-3">
@@ -371,7 +470,7 @@ export function BookModal({
                 onChange={(e) => setLanguage(e.target.value)}
                 className="w-full px-3 py-2 cursor-pointer border rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none bg-white text-sm"
               >
-                <option value="uz">Ōzbekça</option>
+                <option value="uz">Özbekça</option>
                 <option value="ru">Русский</option>
                 <option value="en">English</option>
               </select>

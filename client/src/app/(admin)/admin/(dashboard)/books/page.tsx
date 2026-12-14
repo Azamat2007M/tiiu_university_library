@@ -20,11 +20,11 @@ const deleteModalTranslations = {
     closeBtn: 'Понятно',
   },
   uz: {
-    title: 'Kitobni ōçiriş',
-    confirmText: 'Uşbu kitobni ōçirişga işonçingiz komilmi?',
-    cannotDeleteText: 'Uşbu kitobni ōçirib bōlmaydi, çunki u Hero-slayderga biriktirilgan.',
+    title: 'Kitobni öçiriş',
+    confirmText: 'Uşbu kitobni öçirişga işonçingiz komilmi?',
+    cannotDeleteText: 'Uşbu kitobni öçirib bölmaydi, çunki u Hero-slayderga biriktirilgan.',
     cancelBtn: 'Bekor qiliş',
-    deleteBtn: 'Ōçiriş',
+    deleteBtn: 'Öçiriş',
     closeBtn: 'Tuşunarli',
   },
   en: {
@@ -48,7 +48,7 @@ const paginationTranslations = {
   uz: {
     prev: 'Oldingi',
     next: 'Keyingi',
-    showing: 'Kōrsatildi',
+    showing: 'Körsatildi',
     of: 'dan',
     books: 'kitoblar',
   },

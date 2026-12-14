@@ -7,7 +7,7 @@ import { useLanguage } from '@/context/LanguageContext';
 import { SearchInput } from './SearchInput';
 
 const LANGUAGES = [
-  { code: 'uz', name: 'Ōzbekça', short: 'UZ' },
+  { code: 'uz', name: 'Özbekça', short: 'UZ' },
   { code: 'ru', name: 'Русский', short: 'RU' },
   { code: 'en', name: 'English', short: 'EN' },
 ] as const;

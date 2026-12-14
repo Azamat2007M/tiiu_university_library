@@ -37,7 +37,7 @@ export default function PopularBooks() {
 
   const viewMoreText =
     lang === 'uz'
-      ? 'Barça kitoblarni kōriş'
+      ? 'Barça kitoblarni köriş'
       : lang === 'ru'
       ? 'Посмотреть все книги'
       : 'View all books';

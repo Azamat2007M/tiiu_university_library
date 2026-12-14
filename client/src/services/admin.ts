@@ -327,6 +327,21 @@ export const adminApi = {
   },
 
   getStats: (): Promise<AdminStats> => fetchWithAuth('/admin/stats'),
+
+  translateBookFields: (payload: {
+    source_lang: 'uz' | 'ru' | 'en';
+    title: string;
+    author: string;
+    description: string;
+  }): Promise<{
+    title: { uz: string; ru: string; en: string };
+    author: { uz: string; ru: string; en: string };
+    description: { uz: string; ru: string; en: string };
+  }> =>
+    fetchWithAuth('/admin/translate', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
 };
 
 export function getLocalizedText(

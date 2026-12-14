@@ -273,7 +273,7 @@ export default function HeroSlider() {
                 className="inline-flex items-center gap-2 px-6 py-3 sm:px-7 sm:py-3.5 rounded-2xl bg-white text-slate-900 font-bold text-xs sm:text-sm hover:bg-slate-100 transition-all duration-200 shadow-xl active:scale-95"
               >
                 <span>
-                  {lang === 'uz' && 'Barçasini kōriş'}
+                  {lang === 'uz' && 'Barçasini köriş'}
                   {lang === 'ru' && 'Смотреть все книги'}
                   {lang === 'en' && 'Explore Category'}
                 </span>
