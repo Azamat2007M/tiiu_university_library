@@ -15,7 +15,7 @@ LangCode = Literal["uz", "ru", "en"]
 
 APOSTROPHE_CHARS = "'’‘ʻʼ`"
 _APOSTROPHE_CLASS = f"[{re.escape(APOSTROPHE_CHARS)}]"
-_GEMINI_MODELS = ("gemini-2.5-flash", "gemini-3.5-flash-lite")
+_GEMINI_MODELS = ("gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash")
 _CACHE_MAX_SIZE = 500
 _TRANSLATE_CACHE: "OrderedDict[Tuple[str, str, str, str], Dict[str, Dict[str, str]]]" = OrderedDict()
 
@@ -79,7 +79,7 @@ def ensure_capitalized(text: str) -> str:
 
 
 def _get_gemini_api_key() -> str:
-    return (os.environ.get("GEMINI_API_KEY") or settings.GEMINI_API_KEY or "").strip()
+    return (os.getenv("GEMINI_API_KEY", "") or settings.GEMINI_API_KEY or "").strip()
 
 
 def _call_gemini_model(
@@ -98,10 +98,7 @@ def _call_gemini_model(
         f"'{target_1}' and '{target_2}', each containing 'title', 'author', 'description'."
     )
 
-    url = (
-        f"https://generativelanguage.googleapis.com/v1beta/models/"
-        f"{model}:generateContent?key={urllib.parse.quote(api_key)}"
-    )
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
     payload = {
         "systemInstruction": {
             "parts": [{"text": system_prompt}],
@@ -115,7 +112,6 @@ def _call_gemini_model(
         "generationConfig": {
             "responseMimeType": "application/json",
             "temperature": 0.2,
-            "thinkingConfig": {"thinkingBudget": 0},
         },
     }
 
@@ -191,23 +187,24 @@ def _translate_book_fields_sync(
         return {"title": title_res, "author": author_res, "description": desc_res}
 
     parsed_result: Dict[str, Dict[str, str]] | None = None
-    last_exc: Exception | None = None
+    last_error_text = "Unknown error"
 
     for model in _GEMINI_MODELS:
         try:
             parsed_result = _call_gemini_model(model, api_key, source_lang, targets, input_fields)
             break
         except urllib.error.HTTPError as exc:
-            last_exc = exc
-            if exc.code in (404, 429, 500, 503):
-                continue
+            err_body = exc.read().decode("utf-8", errors="replace") if exc.fp else str(exc)
+            print(f"[GEMINI ERROR] {model} -> {exc.code}: {err_body}")
+            last_error_text = f"{exc.code}: {err_body}"
             continue
         except Exception as exc:
-            last_exc = exc
+            print(f"[GEMINI ERROR] {model} -> {exc}")
+            last_error_text = str(exc)
             continue
 
     if parsed_result is None:
-        raise TranslationUnavailableError("Gemini API unavailable") from last_exc
+        raise TranslationUnavailableError(last_error_text)
 
     for dst in targets:
         lang_obj = parsed_result.get(dst) if isinstance(parsed_result.get(dst), dict) else {}
