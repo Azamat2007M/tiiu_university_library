@@ -211,19 +211,33 @@ export function BookModal({
       });
 
       if (currentTitle.trim()) {
-        if (activeLangTab !== 'uz') setTitleUz(res.title.uz);
-        if (activeLangTab !== 'ru') setTitleRu(res.title.ru);
-        if (activeLangTab !== 'en') setTitleEn(res.title.en);
+        setTitleUz(res.title.uz);
+        setTitleRu(res.title.ru);
+        setTitleEn(res.title.en);
+      } else {
+        setTitleUz('');
+        setTitleRu('');
+        setTitleEn('');
       }
+
       if (currentAuthor.trim()) {
-        if (activeLangTab !== 'uz') setAuthorUz(res.author.uz);
-        if (activeLangTab !== 'ru') setAuthorRu(res.author.ru);
-        if (activeLangTab !== 'en') setAuthorEn(res.author.en);
+        setAuthorUz(res.author.uz);
+        setAuthorRu(res.author.ru);
+        setAuthorEn(res.author.en);
+      } else {
+        setAuthorUz('');
+        setAuthorRu('');
+        setAuthorEn('');
       }
+
       if (currentDesc.trim()) {
-        if (activeLangTab !== 'uz') setDescUz(res.description.uz);
-        if (activeLangTab !== 'ru') setDescRu(res.description.ru);
-        if (activeLangTab !== 'en') setDescEn(res.description.en);
+        setDescUz(res.description.uz);
+        setDescRu(res.description.ru);
+        setDescEn(res.description.en);
+      } else {
+        setDescUz('');
+        setDescRu('');
+        setDescEn('');
       }
 
       toast.success(translateLabels.success);

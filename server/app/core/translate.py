@@ -91,16 +91,29 @@ def _call_gemini_model(
     model: str,
     api_key: str,
     source_lang: LangCode,
-    targets: List[LangCode],
     fields: Dict[str, str],
 ) -> Dict[str, Dict[str, str]]:
-    target_1, target_2 = targets[0], targets[1]
+    if source_lang == "uz":
+        lang_instruction = (
+            "Translate the provided book fields from 'uz' into 'ru' and 'en'. "
+            "For 'uz' itself, do NOT copy typos blindly: proofread and fix spelling errors, "
+            "fix capitalization, format the author's name neatly, and rewrite in clean literary Uzbek "
+            "(using modern Uzbek Latin script: ö, ḡ, ş, ç, ’) without changing the meaning."
+        )
+    else:
+        other_langs = [l for l in ("uz", "ru", "en") if l != source_lang]
+        lang_instruction = (
+            f"Translate the provided book fields from '{source_lang}' into '{other_langs[0]}' and '{other_langs[1]}'. "
+            f"For '{source_lang}', return the text with fixed obvious typos, punctuation, and capitalization."
+        )
+
     system_prompt = (
-        f"You are a library catalog translator. Translate the provided book fields from {source_lang} "
-        f"into {target_1} and {target_2}. Keep author names/initials accurately transliterated "
-        f"(do not translate surnames literally). Use proper title/sentence capitalization. "
-        f"For Uzbek ('uz'), use modern Uzbek Latin script. Return strictly valid JSON with keys "
-        f"'{target_1}' and '{target_2}', each containing 'title', 'author', 'description'."
+        "You are a library catalog editor and translator. "
+        f"{lang_instruction} "
+        "Keep author names/initials accurately transliterated (do not translate surnames literally). "
+        "Use proper title/sentence capitalization. For Uzbek ('uz'), always use modern Uzbek Latin script (ö, ḡ, ş, ç, ’). "
+        "Return strictly valid JSON with all three keys 'uz', 'ru', and 'en', "
+        "each containing 'title', 'author', and 'description' (keep empty strings for omitted fields)."
     )
 
     url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
@@ -167,7 +180,7 @@ def _translate_book_fields_sync(
     author_res: Dict[str, str] = {source_lang: src_author_out}
     desc_res: Dict[str, str] = {source_lang: src_desc_out}
 
-    targets: List[LangCode] = [lang for lang in ("uz", "ru", "en") if lang != source_lang]
+    all_langs: List[LangCode] = ["uz", "ru", "en"]
 
     # Send only non-empty fields to minimize token usage
     input_fields: Dict[str, str] = {}
@@ -185,10 +198,10 @@ def _translate_book_fields_sync(
         )
 
     if not input_fields:
-        for dst in targets:
-            title_res[dst] = ""
-            author_res[dst] = ""
-            desc_res[dst] = ""
+        for lang in all_langs:
+            title_res[lang] = ""
+            author_res[lang] = ""
+            desc_res[lang] = ""
         return {"title": title_res, "author": author_res, "description": desc_res}
 
     parsed_result: Dict[str, Dict[str, str]] | None = None
@@ -196,7 +209,7 @@ def _translate_book_fields_sync(
 
     for model in _GEMINI_MODELS:
         try:
-            parsed_result = _call_gemini_model(model, api_key, source_lang, targets, input_fields)
+            parsed_result = _call_gemini_model(model, api_key, source_lang, input_fields)
             break
         except urllib.error.HTTPError as exc:
             err_body = exc.read().decode("utf-8", errors="replace") if exc.fp else str(exc)
@@ -211,21 +224,25 @@ def _translate_book_fields_sync(
     if parsed_result is None:
         raise TranslationUnavailableError(last_error_text)
 
-    for dst in targets:
-        lang_obj = parsed_result.get(dst) if isinstance(parsed_result.get(dst), dict) else {}
+    for lang in all_langs:
+        lang_obj = parsed_result.get(lang) if isinstance(parsed_result.get(lang), dict) else {}
 
-        raw_title = str(lang_obj.get("title", "") or "") if clean_title else ""
-        raw_author = str(lang_obj.get("author", "") or "") if clean_author else ""
-        raw_desc = str(lang_obj.get("description", "") or "") if clean_desc else ""
+        fallback_title = clean_title if lang == source_lang else ""
+        fallback_author = clean_author if lang == source_lang else ""
+        fallback_desc = clean_desc if lang == source_lang else ""
 
-        if dst == "uz":
+        raw_title = str(lang_obj.get("title") or fallback_title) if clean_title else ""
+        raw_author = str(lang_obj.get("author") or fallback_author) if clean_author else ""
+        raw_desc = str(lang_obj.get("description") or fallback_desc) if clean_desc else ""
+
+        if lang == "uz":
             raw_title = normalize_uzbek_alphabet(raw_title)
             raw_author = normalize_uzbek_alphabet(raw_author)
             raw_desc = normalize_uzbek_alphabet(raw_desc)
 
-        title_res[dst] = ensure_capitalized(raw_title) if clean_title else ""
-        author_res[dst] = ensure_capitalized(raw_author) if clean_author else ""
-        desc_res[dst] = ensure_capitalized(raw_desc) if clean_desc else ""
+        title_res[lang] = ensure_capitalized(raw_title) if clean_title else ""
+        author_res[lang] = ensure_capitalized(raw_author) if clean_author else ""
+        desc_res[lang] = ensure_capitalized(raw_desc) if clean_desc else ""
 
     output = {
         "title": title_res,
