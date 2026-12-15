@@ -15,7 +15,12 @@ LangCode = Literal["uz", "ru", "en"]
 
 APOSTROPHE_CHARS = "'’‘ʻʼ`"
 _APOSTROPHE_CLASS = f"[{re.escape(APOSTROPHE_CHARS)}]"
-_GEMINI_MODELS = ("gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash")
+_GEMINI_MODELS = (
+    "gemini-3.5-flash-lite",
+    "gemini-3.8-flash",
+    "gemini-2.5-flash-lite",
+    "gemini-2.5-flash",
+)
 _CACHE_MAX_SIZE = 500
 _TRANSLATE_CACHE: "OrderedDict[Tuple[str, str, str, str], Dict[str, Dict[str, str]]]" = OrderedDict()
 
