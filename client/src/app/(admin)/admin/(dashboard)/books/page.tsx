@@ -1,13 +1,14 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Plus, Trash2, Search, RefreshCw, BookOpen, Edit2, FileText, AlertTriangle, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Plus, Trash2, Search, RefreshCw, BookOpen, Edit2, FileText, AlertTriangle, ChevronLeft, ChevronRight, FileSpreadsheet } from 'lucide-react';
 import { adminApi, getLocalizedText, BookPayload, GetBooksParams } from '@/services/admin';
 import { Book } from '@/types/book';
 import { Category } from '@/types/category';
 import { HeroSlide } from '@/types/admin';
 import { useLanguage } from '@/context/LanguageContext';
 import { BookModal } from '@/components/admin/BookModal';
+import { ExportBooksModal } from '@/components/admin/ExportBooksModal';
 import { useDebounce } from '@/hooks/useDebounce';
 
 const deleteModalTranslations = {
@@ -81,6 +82,7 @@ export default function BooksPage() {
   const latestRequestId = useRef(0);
 
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isExportModalOpen, setIsExportModalOpen] = useState(false);
   const [editingBook, setEditingBook] = useState<Book | null>(null);
 
   const [deleteCandidateBook, setDeleteCandidateBook] = useState<Book | null>(null);
@@ -239,6 +241,14 @@ export default function BooksPage() {
             className="inline-flex cursor-pointer items-center gap-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-sm font-medium px-3 py-2 rounded-lg transition-colors shadow-sm disabled:opacity-50"
           >
             <RefreshCw size={16} className={loading ? 'animate-spin cursor-pointer' : ''} />
+          </button>
+          <button
+            type="button"
+            onClick={() => setIsExportModalOpen(true)}
+            className="px-4 py-2 rounded-xl bg-white border border-slate-200 hover:border-emerald-600/40 hover:bg-emerald-50/60 text-slate-700 hover:text-emerald-700 font-semibold text-sm transition-all flex items-center gap-2 shadow-sm cursor-pointer"
+          >
+            <FileSpreadsheet size={16} />
+            {text.exportBtn}
           </button>
           <button
             onClick={handleOpenAdd}
@@ -449,6 +459,14 @@ export default function BooksPage() {
         lang={lang}
         categories={categories}
         initialData={editingBook}
+      />
+
+      <ExportBooksModal
+        isOpen={isExportModalOpen}
+        onClose={() => setIsExportModalOpen(false)}
+        categories={categories}
+        initialCategory={selectedCategory}
+        searchQuery={debouncedSearch}
       />
 
       {deleteCandidateBook !== null && (
