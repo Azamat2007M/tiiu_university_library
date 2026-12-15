@@ -555,7 +555,7 @@ export function BookModal({
                   accept=".pdf,.epub"
                   onChange={(e) => handleFileUpload(e, 'books', setFileUrl, setUploadingFile)}
                   disabled={uploadingFile}
-                  className="w-full text-xs text-slate-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100"
+                  className="w-full text-xs cursor-pointer text-slate-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100"
                 />
                 <p className="text-[11px] text-slate-500">{text.fileHint}</p>
               </>

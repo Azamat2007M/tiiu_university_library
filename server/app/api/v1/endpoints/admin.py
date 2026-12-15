@@ -8,7 +8,11 @@ from sqlalchemy.future import select
 
 from app.api.deps import get_current_admin, get_db
 from app.api.v1.endpoints.analytics import ACTIVE_SESSIONS, prune_active_sessions
-from app.core.translate import TranslationUnavailableError, translate_book_payload
+from app.core.translate import (
+    GeminiKeyMissingError,
+    TranslationUnavailableError,
+    translate_book_payload,
+)
 from app.models.analytics import DailyVisitor
 from app.models.book import Book
 from app.models.category import Category
@@ -117,6 +121,11 @@ async def translate_book_fields(
             title=payload.title,
             author=payload.author,
             description=payload.description,
+        )
+    except GeminiKeyMissingError:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="GEMINI_KEY_MISSING",
         )
     except TranslationUnavailableError:
         raise HTTPException(

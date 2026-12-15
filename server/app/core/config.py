@@ -13,6 +13,7 @@ class Settings(BaseSettings):
     CLOUDFLARE_SECRET_ACCESS_KEY: str
     CLOUDFLARE_R2_BUCKET_NAME: str
     CLOUDFLARE_R2_PUBLIC_DOMAIN: str
+    GEMINI_API_KEY: str = ""
 
     model_config = SettingsConfigDict(
         env_file=".env",

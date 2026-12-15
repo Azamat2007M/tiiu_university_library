@@ -225,7 +225,7 @@ export function HeroSlideModal({
           </h3>
           <button
             onClick={onClose}
-            className="text-slate-400 hover:text-slate-600 p-1.5 rounded-lg hover:bg-slate-200/50 transition-colors"
+            className="text-slate-400 cursor-pointer hover:text-slate-600 p-1.5 rounded-lg hover:bg-slate-200/50 transition-colors"
           >
             <X size={18} />
           </button>
@@ -272,14 +272,14 @@ export function HeroSlideModal({
                 <button
                   type="button"
                   onClick={() => setBgInputMode('file')}
-                  className={`px-2 py-0.5 rounded ${bgInputMode === 'file' ? 'bg-blue-100 text-blue-700 font-medium' : 'text-slate-500'}`}
+                  className={`px-2 py-0.5 rounded cursor-pointer ${bgInputMode === 'file' ? 'bg-blue-100 text-blue-700 font-medium' : 'text-slate-500'}`}
                 >
                   {t.uploadBg}
                 </button>
                 <button
                   type="button"
                   onClick={() => setBgInputMode('url')}
-                  className={`px-2 py-0.5 rounded ${bgInputMode === 'url' ? 'bg-blue-100 text-blue-700 font-medium' : 'text-slate-500'}`}
+                  className={`px-2 py-0.5 rounded cursor-pointer ${bgInputMode === 'url' ? 'bg-blue-100 text-blue-700 font-medium' : 'text-slate-500'}`}
                 >
                   {t.insertUrl}
                 </button>
@@ -348,7 +348,7 @@ export function HeroSlideModal({
                   key={tab}
                   type="button"
                   onClick={() => setActiveTab(tab)}
-                  className={`px-4 py-2 text-xs font-semibold uppercase border-b-2 transition-colors ${
+                  className={`px-4 py-2 text-xs font-semibold uppercase border-b-2 transition-colors cursor-pointer ${
                     activeTab === tab
                       ? 'border-blue-600 text-blue-600'
                       : 'border-transparent text-slate-400 hover:text-slate-600'
@@ -427,7 +427,7 @@ export function HeroSlideModal({
                     <button
                       type="button"
                       onClick={() => toggleBook(book)}
-                      className="text-slate-400 hover:text-red-500 ml-1"
+                      className="text-slate-400 hover:text-red-500 ml-1 cursor-pointer"
                     >
                       <X size={14} />
                     </button>
@@ -508,7 +508,7 @@ export function HeroSlideModal({
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-lg transition-colors"
+              className="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
             >
               {t.cancel}
             </button>
