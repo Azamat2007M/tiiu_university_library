@@ -1,7 +1,10 @@
 import os
+import tempfile
 import uuid
 from urllib.parse import urlparse
+import anyio
 import boto3
+from botocore.config import Config
 from fastapi import APIRouter, Depends, UploadFile, File, HTTPException, status
 
 from app.api.deps import get_current_admin
@@ -16,9 +19,10 @@ s3_client = boto3.client(
     aws_access_key_id=settings.CLOUDFLARE_ACCESS_KEY_ID,
     aws_secret_access_key=settings.CLOUDFLARE_SECRET_ACCESS_KEY,
     region_name="auto",
+    config=Config(connect_timeout=15, read_timeout=120, retries={"max_attempts": 3}),
 )
 
-MAX_BOOK_SIZE = 15 * 1024 * 1024
+MAX_BOOK_SIZE = 30 * 1024 * 1024
 MAX_IMAGE_SIZE = 3 * 1024 * 1024
 CHUNK_SIZE = 1024 * 1024
 
@@ -128,28 +132,37 @@ async def upload_file(
             detail="Book file must be PDF or EPUB"
         )
 
-    content = await read_upload_with_limit(
-        file,
-        MAX_BOOK_SIZE,
-        "Book file size must not exceed 15 MB",
-    )
+    error_detail = "Book file size must not exceed 30 MB"
+    if file.size is not None and file.size > MAX_BOOK_SIZE:
+        raise HTTPException(status_code=413, detail=error_detail)
 
     file_extension = ext.lstrip(".") if ext else "pdf"
     unique_name = f"{uuid.uuid4().hex}.{file_extension}"
     file_key = f"{folder}/{unique_name}"
 
-    try:
-        s3_client.put_object(
-            Bucket=settings.CLOUDFLARE_R2_BUCKET_NAME,
-            Key=file_key,
-            Body=content,
-            ContentType=file.content_type or "application/octet-stream"
-        )
-    except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Ошибка загрузки в R2: {str(e)}"
-        )
+    with tempfile.SpooledTemporaryFile(max_size=5 * 1024 * 1024) as spooled:
+        total_bytes = 0
+        while chunk := await file.read(CHUNK_SIZE):
+            total_bytes += len(chunk)
+            if total_bytes > MAX_BOOK_SIZE:
+                raise HTTPException(status_code=413, detail=error_detail)
+            spooled.write(chunk)
+        spooled.seek(0)
+
+        try:
+            await anyio.to_thread.run_sync(
+                lambda: s3_client.upload_fileobj(
+                    spooled,
+                    settings.CLOUDFLARE_R2_BUCKET_NAME,
+                    file_key,
+                    ExtraArgs={"ContentType": file.content_type or "application/octet-stream"},
+                )
+            )
+        except Exception as e:
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail=f"Ошибка загрузки в R2: {str(e)}"
+            )
 
     base_url = settings.CLOUDFLARE_R2_PUBLIC_DOMAIN.rstrip("/")
     file_url = f"{base_url}/{file_key}"

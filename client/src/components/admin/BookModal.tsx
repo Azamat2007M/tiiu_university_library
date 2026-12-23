@@ -76,7 +76,7 @@ export function BookModal({
   const [errorMsg, setErrorMsg] = useState('');
   const [fileError, setFileError] = useState('');
 
-  const MAX_BOOK_SIZE = 15 * 1024 * 1024;
+  const MAX_BOOK_SIZE = 30 * 1024 * 1024;
   const MAX_COVER_SIZE = 3 * 1024 * 1024;
 
   useEffect(() => {
